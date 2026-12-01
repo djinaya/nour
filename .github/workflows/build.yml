@@ -42,6 +42,10 @@ jobs:
       - name: Vérifier les récitateurs
         run: python scripts/check_reciters.py
 
+      - name: Couleurs du tajwid
+        continue-on-error: true
+        run: python scripts/fetch_tajweed.py
+
       - name: Télécharger les adhans
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

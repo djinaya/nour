@@ -52,7 +52,7 @@
     <div class="card list" id="sList" style="padding:6px 12px"></div>
   </div>
   <div id="qRead" hidden>
-    <div class="row" style="margin-top:6px"><button id="back" class="ghost"></button><div class="grow"></div><button id="fsm" class="icon">A−</button><button id="fsp" class="icon">A+</button></div>
+    <div class="row" style="margin-top:6px"><button id="back" class="ghost"></button><div class="grow"></div><button id="tjB" class="ghost">Tajwid</button><button id="fsm" class="icon">A−</button><button id="fsp" class="icon">A+</button></div>
     <div class="card">
       <div class="row"><div class="grow"><div class="sn" id="rName"></div><div class="mute" id="rInfo"></div></div><button id="memAll"></button></div>
       <div class="row" style="margin-top:8px"><button id="playS" class="pri"></button><button id="toRec"></button></div>
@@ -71,22 +71,31 @@
 <section data-v="hifz">
   <div class="card">
     <div class="row"><h2 class="grow" data-t="recT"></h2><span class="eng" id="eng"></span></div>
-    <div class="row"><select id="recS" class="grow" style="flex:2"></select><input type="number" id="recA" min="1" value="1" style="width:90px;flex:none"></div>
-    <div class="row" style="margin-top:8px"><span class="tag" id="recPos"></span><span class="tag" id="recScore"></span><div class="grow"></div><label class="mute" style="margin:0"><input type="checkbox" id="recHide" checked> <span data-t="hide"></span></label></div>
-    <div class="qt" id="recPrev" style="font-size:18px;opacity:.75;margin-top:10px"></div>
-    <div class="qt" id="recText" style="margin:14px 0;min-height:120px"></div>
-    <button class="mic" id="mic"></button>
-    <div class="prog" id="mProg" hidden style="margin-top:10px"><i></i></div>
-    <div class="mute" id="recStat" style="text-align:center;margin-top:6px"></div>
-    <div class="mute" id="partial" style="text-align:center;min-height:24px;direction:rtl;margin-top:6px"></div>
-    <div class="row" style="margin-top:8px"><button id="hint" class="grow" data-t="hint"></button><button id="listen" class="grow" data-t="listen"></button><button id="showA" class="grow" data-t="showA"></button><button id="nextA" class="grow" data-t="nextA"></button></div>
-    <div class="note" data-t="recNote"></div>
+    <div class="row"><select id="recS" class="grow" style="flex:2"></select><input type="number" id="recA" min="1" value="1" style="width:84px;flex:none" aria-label="verset"></div>
+    <div class="row" style="margin-top:8px;gap:14px">
+      <label class="mute" style="margin:0"><input type="checkbox" id="recHide"> <span data-t="hide"></span></label>
+      <label class="mute" style="margin:0"><input type="checkbox" id="recTj"> <span data-t="tajwid"></span></label>
+    </div>
   </div>
+  <div class="card recbox">
+    <div class="row recbar"><span class="tag" id="recPos"></span><span class="tag ok-q" id="recOk">0</span><span class="tag bad-q" id="recBad">0</span><div class="grow"></div><span class="mute" id="recStat"></span></div>
+    <div class="prog" id="mProg" hidden><i></i></div>
+    <div class="qt rec" id="recText"></div>
+    <div class="mute" id="partial" style="direction:rtl;min-height:22px;margin-top:6px;font-size:14px"></div>
+  </div>
+  <div class="recdock">
+    <button id="hint" data-t="hint"></button>
+    <button class="mic" id="mic"></button>
+    <button id="listen" data-t="listen"></button>
+  </div>
+  <div class="card" id="tjLegend" hidden></div>
   <div class="card">
     <h2 data-t="progT"></h2>
     <div class="bar"><i id="pBar" style="width:0"></i></div>
     <div class="mute" id="pPct" style="margin:6px 0 10px"></div>
+    <div id="hist"></div>
     <div id="revL"></div><div class="list" id="progL"></div>
+    <div class="note" data-t="recNote"></div>
   </div>
 </section>
 
@@ -115,13 +124,21 @@
 
 <nav class="tabs"><div id="tabs"></div></nav>
 
+<dialog id="recapD">
+  <div style="text-align:center"><div class="mute" id="rcSur"></div><div id="rcGrade" class="nm" style="font-size:22px;margin-top:4px"></div><div id="rcScore" class="big" style="font-size:56px;margin:4px 0"></div></div>
+  <div class="cd" id="rcCd" style="grid-template-columns:repeat(4,minmax(0,1fr))"></div>
+  <h2 style="margin:16px 0 6px;font-size:16px" data-t="rcErr"></h2><div id="rcList" class="rclist"></div>
+  <div class="row" style="margin-top:14px"><button class="grow" id="rcRetry" data-t="rcRetry"></button><button class="grow" id="rcFix" data-t="rcFix"></button><button class="pri grow" id="rcClose" data-t="close2"></button></div>
+</dialog>
 <dialog id="setD">
   <h2 style="margin-top:0" data-t="sT"></h2>
   <label data-t="sLang"></label><div class="seg" id="sLang"></div>
   <label data-t="sWall"></label><div class="walls" id="sWall"></div>
   <label data-t="sCity"></label>
-  <div class="row"><select id="sCity" class="grow"></select><button id="sGps" data-t="gps"></button></div>
-  <div id="manual" class="row" hidden><div class="grow"><label>Lat</label><input type="number" id="sLat" step="0.0001"></div><div class="grow"><label>Lon</label><input type="number" id="sLon" step="0.0001"></div></div>
+  <div class="row"><input type="search" id="cityQ" class="grow" autocomplete="off"><button id="sGps" data-t="gps"></button></div>
+  <div id="cityR" class="list"></div>
+  <div class="mute" id="cityCur" style="margin-top:6px"></div>
+  <select id="sCity" hidden></select>
   <label data-t="sMeth"></label><select id="sMeth"></select>
   <div id="cus" class="row" hidden><div class="grow"><label>Fajr °</label><input type="number" id="sCf" step="0.1"></div><div class="grow"><label>Isha °</label><input type="number" id="sCi" step="0.1"></div></div>
   <label data-t="sAsr"></label><select id="sAsr"><option value="1">Shafi'i / Maliki / Hanbali</option><option value="2">Hanafi</option></select>

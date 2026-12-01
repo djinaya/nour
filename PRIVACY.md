@@ -22,7 +22,7 @@ Pour toute question : ouvrez une demande sur https://github.com/djinaya/nour/iss
 ---
 
 # Privacy Policy — Nour (English)
-Nour collects **no personal data**. Location is used only on the device to compute prayer times and the Qibla. The microphone is used only to check your recitation, processed on the device; nothing is recorded or sent. Notifications play the adhan. Your progress stays on your phone. The app connects to the internet only to stream reciters (everyayah.com), live channels from Makkah and Madinah. No data is sold or shared.
+Nour collects **no personal data**. Location is used only on the device to compute prayer times and the Qibla. The microphone is used only to check your recitation, processed on the device; nothing is recorded or sent. Notifications play the adhan. Your progress stays on your phone. The app connects to the internet only to stream reciters (everyayah.com), live channels from Makkah and Madinah, and to search a city by name (the typed name is sent to the Open-Meteo geocoding service). No data is sold or shared.
 
 # سياسة الخصوصية — نور (العربية)
 لا يجمع تطبيق نور **أي بيانات شخصية**. يُستخدم الموقع على الهاتف فقط لحساب مواقيت الصلاة واتجاه القبلة. يُستخدم الميكروفون فقط للتحقق من التلاوة وتتم المعالجة على الهاتف، ولا يُسجَّل أو يُرسل أي شيء. تُستخدم التنبيهات لرفع الأذان. يبقى تقدّمك على هاتفك. يتصل التطبيق بالإنترنت فقط لتشغيل القرّاء (everyayah.com) والبث المباشر من مكة والمدينة. لا تُباع أي بيانات ولا تُشارك.

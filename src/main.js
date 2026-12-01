@@ -9,12 +9,13 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 import { Geolocation } from '@capacitor/geolocation';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { Share } from '@capacitor/share';
+import { App } from '@capacitor/app';
 import { KeepAwake } from '@capacitor-community/keep-awake';
 import Hls from 'hls.js';
 import { META } from './meta.js';
 import { L, PAR, RECITERS, CITIES } from './i18n.js';
 import { METH, dayTimes as calc, qibla } from './prayer.js';
-import { aiAvailable, loadAI, AISession, SysSession, norm, same } from './asr.js';
+import { aiAvailable, loadAI, AISession, SysSession, norm, same, align } from './asr.js';
 import { DK } from './adhkar.js';
 import { WALL } from './wallpapers.js';
 
@@ -55,13 +56,13 @@ function route() {
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
   if (VIEW === 'live' && v !== 'live') stopLive();
   if (VIEW === 'prayer' && v !== 'prayer') stopCompass();
-  if (VIEW === 'hifz' && v !== 'hifz' && REC.on) micToggle();
+  if (VIEW === 'hifz' && v !== 'hifz' && REC.on) stopMic();
   VIEW = v;
   document.querySelectorAll('section[data-v]').forEach(s => s.classList.toggle('on', s.dataset.v === v));
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
   if (v === 'quran') renderList();
   if (v === 'prayer') { renderPrayer(); startCompass(); }
-  if (v === 'hifz') { renderProg(); if (!REC.s) setRec(LAST ? LAST.s : 1, 1); }
+  if (v === 'hifz') { renderProg(); if (!REC.s) setRec(LAST ? LAST.s : 1, 1); $('#tjLegend').hidden = !S.tj; if (S.tj) tjLegend(); }
   if (v === 'adhkar') renderDhikr();
   if (v === 'live') playLive(LV);
   scrollTo(0, 0);
@@ -193,8 +194,10 @@ async function openSurah(s, a) {
   RS = s; $('#qList').hidden = true; $('#qRead').hidden = false; $('#ayahs').innerHTML = '<p class="mute">…</p>';
   if (location.hash !== '#quran') location.hash = 'quran';
   const m = META[s - 1]; $('#rName').textContent = m[0] + ' · ' + m[1]; $('#rInfo').textContent = `${s} · ${S.lang === 'ar' ? '' : sName(s - 1) + ' · '}${num(m[4])} ${t('verses')}`; $('#basm').hidden = s === 1 || s === 9;
-  await quran(); const tr = S.tr !== 'none' ? QTR[S.tr][s - 1] : null, mem = new Set(MEM[s] || []);
-  $('#ayahs').innerHTML = QAR[s - 1].map((v, i) => `<div class="ayah ${mem.has(i + 1) ? 'mem' : ''} ${LAST && LAST.s === s && LAST.a === i + 1 ? 'last' : ''}" id="a${i + 1}" data-pa="${i + 1}"><div class="qt">${esc(v)}<button class="am" data-a="${i + 1}" aria-label="${i + 1}">${i + 1}</button></div>${tr ? `<div class="tr">${esc(tr[i])}</div>` : ''}</div>`).join('');
+  await quran(); if (S.tj) await tjLoad(); const tr = S.tr !== 'none' ? QTR[S.tr][s - 1] : null, mem = new Set(MEM[s] || []);
+  const vt = (v, a) => { if (!S.tj || !TJ) return esc(v); let i = 0; return v.split(' ').map(w => norm(w) ? wordHTML(s, a, i++, w) : esc(w)).join(' '); };
+  $('#tjB').classList.toggle('on', !!S.tj);
+  $('#ayahs').innerHTML = QAR[s - 1].map((v, i) => `<div class="ayah ${mem.has(i + 1) ? 'mem' : ''} ${LAST && LAST.s === s && LAST.a === i + 1 ? 'last' : ''}" id="a${i + 1}" data-pa="${i + 1}"><div class="qt">${vt(v, i + 1)}<button class="am" data-a="${i + 1}" aria-label="${i + 1}">${i + 1}</button></div>${tr ? `<div class="tr">${esc(tr[i])}</div>` : ''}</div>`).join('');
   updMemBtn(); document.documentElement.style.setProperty('--qs', S.fs + 'px');
   if (a && a > 1) $('#a' + a)?.scrollIntoView({ block: 'center' }); else scrollTo(0, 0);
   LAST = { s, a: a || 1 }; save('last', LAST); renderHome();
@@ -222,62 +225,106 @@ AUD.addEventListener('ended', () => {
 });
 AUD.addEventListener('error', () => { if (PL.on) alertMsg('Audio : ' + (navigator.onLine ? 'erreur de chargement' : 'pas de connexion internet')); });
 
-/* ---------- Récitation (hifz) ---------- */
-const REC = { s: 0, a: 1, words: [], st: [], pos: 0, ok: 0, bad: 0, on: false, sess: null, eng: null };
+/* ---------- Récitation (hifz) en direct ---------- */
+const REC = { s: 0, a0: 1, W: [], st: [], heard: [], pos: 0, seg: { id: -1, pos: 0 }, on: false, sess: null, eng: null, t0: 0 };
+let TJ = null; const tjLoad = async () => { if (TJ === null) { try { TJ = await getJ('./data/tajweed.json'); } catch { TJ = false; } } return TJ; };
+const TJR = { madda_normal: ['Madd naturel (2)', 'Natural madd (2)', 'مد طبيعي (2)'], madda_permissible: ['Madd permis (2-4-6)', 'Permissible madd (2-4-6)', 'مد جائز (2-4-6)'], madda_obligatory: ['Madd obligatoire (4-5)', 'Obligatory madd (4-5)', 'مد واجب (4-5)'], madda_necessary: ['Madd nécessaire (6)', 'Necessary madd (6)', 'مد لازم (6)'],
+  ghunnah: ['Ghunna', 'Ghunnah', 'غنة'], ikhafa: ['Ikhfa', 'Ikhfa', 'إخفاء'], ikhafa_shafawi: ['Ikhfa chafawi', 'Ikhfa shafawi', 'إخفاء شفوي'], iqlab: ['Iqlab', 'Iqlab', 'إقلاب'], idgham_ghunnah: ['Idgham avec ghunna', 'Idgham with ghunnah', 'إدغام بغنة'], idgham_wo_ghunnah: ['Idgham sans ghunna', 'Idgham without ghunnah', 'إدغام بلا غنة'], idgham_shafawi: ['Idgham chafawi', 'Idgham shafawi', 'إدغام شفوي'], qalaqah: ['Qalqala', 'Qalqalah', 'قلقلة'], ham_wasl: ['Lettres non prononcées', 'Silent letters', 'حروف لا تُنطق'] };
+const LI = () => ({ fr: 0, en: 1, ar: 2 }[S.lang]);
+function tjLegend() { $('#tjLegend').innerHTML = `<h2 style="font-size:16px">${esc(t('tajwid'))}</h2><div class="legend">` + Object.entries(TJR).map(([k, v]) => `<div><i class="tj-${k}" style="background:currentColor"></i>${esc(v[LI()])}</div>`).join('') + `</div><div class="note">${esc(t('tjNote'))}</div>`; }
+// mot (texte simple ou découpé en couleurs de tajwid)
+function wordHTML(s, a, i, w) {
+  const tw = S.tj && TJ && TJ[s - 1] && TJ[s - 1][a - 1] && TJ[s - 1][a - 1][i];
+  return tw ? tw.map(([c, x]) => c ? `<span class="tj-${esc(c)}">${esc(x)}</span>` : esc(x)).join('') : esc(w);
+}
 function fillRecSel() { $('#recS').innerHTML = META.map((m, i) => `<option value="${i + 1}">${i + 1}. ${esc(m[1])} — ${esc(m[0])}</option>`).join(''); if (REC.s) $('#recS').value = REC.s; }
-async function setRec(s, a) { await quran(); $('#recPrev').innerHTML = ''; s = Math.min(114, Math.max(1, s)); a = Math.min(META[s - 1][4], Math.max(1, a || 1));
-  Object.assign(REC, { s, a, pos: 0, words: QAR[s - 1][a - 1].split(/\s+/).filter(w => norm(w)), st: [] }); REC.st = REC.words.map(() => 'h');
-  $('#recS').value = s; $('#recA').value = a; $('#recA').max = META[s - 1][4]; drawRec(); }
-function drawRec(msg) { const hide = $('#recHide').checked;
-  $('#recText').innerHTML = REC.words.map((w, i) => `<span class="w ${REC.st[i] === 'h' ? (hide ? 'h' : '') : REC.st[i]}">${esc(w)}</span>`).join(' ') + ` <span class="am">${REC.a}</span>`;
-  $('#recPos').textContent = t('ayah', { a: REC.a, n: META[REC.s - 1][4] }); $('#recScore').textContent = msg || t('score', { ok: REC.ok, bad: REC.bad }); }
-function feed(text, final = true) {
-  const ws = text.split(/\s+/).filter(w => norm(w));
-  for (let i = 0; i < ws.length; i++) {
-    if (REC.pos >= REC.words.length) break;
-    const w = ws[i];
-    let k = -1; for (let j = 0; j < 4 && REC.pos + j < REC.words.length; j++) if (same(w, REC.words[REC.pos + j])) { k = j; break; }
-    if (k < 0) continue;
-    for (let j = 0; j < k; j++) { REC.st[REC.pos + j] = 'miss'; REC.bad++; }
-    REC.st[REC.pos + k] = 'ok'; REC.ok++; REC.pos += k + 1;
-    if (REC.pos >= REC.words.length) { verseDone(); if (!final) return; }   // la suite de la phrase passe au verset suivant
-  }
-  drawRec();
+async function setRec(s, a) {
+  await quran(); if (S.tj) await tjLoad();
+  s = Math.min(114, Math.max(1, s)); a = Math.min(META[s - 1][4], Math.max(1, a || 1));
+  const W = []; for (let v = a; v <= META[s - 1][4]; v++) QAR[s - 1][v - 1].split(/\s+/).filter(w => norm(w)).forEach((w, i) => W.push({ w, a: v, i }));
+  Object.assign(REC, { s, a0: a, W, st: W.map(() => ''), heard: [], pos: 0, seg: { id: -1, pos: 0 } });
+  $('#recS').value = s; $('#recA').value = a; $('#recA').max = META[s - 1][4];
+  $('#recText').innerHTML = W.map((x, k) => `<span class="w" id="rw${k}">${wordHTML(s, x.a, x.i, x.w)}</span>${(k === W.length - 1 || W[k + 1].a !== x.a) ? ` <span class="am">${x.a}</span>` : ''}`).join(' ');
+  $('#recText').scrollTop = 0; paintAll();
 }
-function setRecSync(s, a) { Object.assign(REC, { s, a, pos: 0, words: QAR[s - 1][a - 1].split(/\s+/).filter(w => norm(w)) }); REC.st = REC.words.map(() => 'h'); $('#recS').value = s; $('#recA').value = a; $('#recA').max = META[s - 1][4]; }
-function verseDone() {
-  REV[REC.s] = Date.now(); save('rev', REV); const clean = !REC.st.includes('miss'); if (clean) toggleMem(REC.s, REC.a, true); vib();
-  $('#recPrev').innerHTML = `<span class="${clean ? 'ok-q' : ''}">✓ ${esc(t('ayah', { a: REC.a, n: META[REC.s - 1][4] }))}</span> ` + REC.words.map((w, i) => `<span class="w ${REC.st[i] === 'h' ? '' : REC.st[i]}">${esc(w)}</span>`).join(' ');
-  const s = REC.s, a = REC.a; if (a < META[s - 1][4]) setRecSync(s, a + 1); else if (s < 114) setRecSync(s + 1, 1);
-  drawRec();
+function cls(k) { const st = REC.st[k]; if (st) return st; if (k === REC.pos) return 'cur' + ($('#recHide').checked ? ' h' : ''); return $('#recHide').checked ? 'h' : 'pend'; }
+function paint(k) { const el = document.getElementById('rw' + k); if (el) el.className = 'w ' + cls(k); }
+function paintAll() { for (let k = 0; k < REC.W.length; k++) paint(k); stats(); }
+function stats() {
+  const ok = REC.st.filter(x => x === 'ok').length, bad = REC.st.filter(x => x === 'wrong' || x === 'skip').length;
+  $('#recOk').textContent = '✓ ' + num(ok); $('#recBad').textContent = '✗ ' + num(bad);
+  const w = REC.W[Math.min(REC.pos, REC.W.length - 1)]; if (w) $('#recPos').textContent = t('ayah', { a: w.a, n: META[REC.s - 1][4] });
 }
+function follow() { const el = document.getElementById('rw' + Math.min(REC.pos, REC.W.length - 1)), box = $('#recText'); if (!el) return;
+  const top = el.offsetTop - box.offsetTop; if (top > box.scrollTop + box.clientHeight * .6 || top < box.scrollTop) box.scrollTop = Math.max(0, top - box.clientHeight * .3); }
+// résultat de l'IA : on réaligne toute la phrase en cours depuis son début
+function onHeard(text, final, id) {
+  if (!REC.W.length) return;
+  if (id !== REC.seg.id) REC.seg = { id, pos: REC.pos };
+  const T = text.split(/\s+/).filter(w => norm(w)); if (!T.length) return;
+  const p0 = REC.seg.pos, E = REC.W.slice(p0, p0 + T.length + 10).map(x => x.w);
+  const { ops, used } = align(T, E, final);
+  if (!used && !final) return;
+  const before = REC.st.slice(p0, REC.pos);
+  for (let k = p0; k < Math.max(REC.pos, p0 + used); k++) REC.st[k] = REC.st[k] === 'hint' ? 'hint' : '';
+  let newErr = false;
+  for (const o of ops) { const k = p0 + o.e; if (REC.st[k] === 'hint') continue; REC.st[k] = o.t; if (o.t === 'wrong') REC.heard[k] = o.h;
+    if (final && (o.t === 'wrong' || o.t === 'skip') && before[o.e] !== o.t) newErr = true; }
+  const old = REC.pos; REC.pos = p0 + used;
+  for (let k = p0; k < Math.max(old, REC.pos) + 1; k++) paint(k); stats(); follow();
+  if (final) REC.seg = { id: -2, pos: REC.pos };
+  if (newErr) vib('heavy');
+  if (REC.pos >= REC.W.length && final) finish();
+}
+function hintWord() { if (REC.pos >= REC.W.length) return; REC.st[REC.pos] = 'hint'; REC.pos++; REC.seg = { id: -2, pos: REC.pos }; paint(REC.pos - 1); paint(REC.pos); stats(); follow(); }
 async function pickEngine() {
   if (REC.eng) return REC.eng;
   if (await aiAvailable()) REC.eng = 'ai'; else if (await SysSession.available()) REC.eng = 'sys'; else REC.eng = 'none';
   $('#eng').textContent = t(REC.eng === 'ai' ? 'engAI' : REC.eng === 'sys' ? 'engSys' : 'engNone'); return REC.eng;
 }
+async function stopMic() { REC.on = false; $('#mic').classList.remove('on'); $('#mic').textContent = t('mic'); $('#recStat').textContent = ''; $('#mProg').hidden = true; try { await REC.sess.stop(); } catch {} REC.sess = null; KeepAwake.allowSleep().catch(() => {}); }
 async function micToggle() {
-  if (REC.on) { REC.on = false; $('#mic').classList.remove('on'); $('#mic').textContent = t('mic'); $('#recStat').textContent = ''; $('#mProg').hidden = true; try { await REC.sess.stop(); } catch {} REC.sess = null; KeepAwake.allowSleep().catch(() => {}); return; }
+  if (REC.on) { await stopMic(); if (REC.st.some(x => x)) recap(); return; }
   const eng = await pickEngine(); if (eng === 'none') { $('#partial').textContent = t('engNone'); return; }
+  if (REC.pos >= REC.W.length || REC.st.some(x => x)) await setRec(REC.s, REC.a0);
   try {
     if (eng === 'ai') {
-      $('#partial').textContent = t('loadAI'); $('#mProg').hidden = false;
+      $('#recStat').textContent = t('loadAI'); $('#mProg').hidden = false;
       await loadAI(p => { $('#mProg i').style.width = (p * 100) + '%'; });
-      $('#mProg').hidden = true; $('#partial').textContent = '';
-      REC.sess = new AISession((txt, fin) => { $('#partial').textContent = txt; feed(txt, fin); }, st => {
+      REC.sess = new AISession((txt, fin, id) => { $('#partial').textContent = txt; onHeard(txt, fin, id); }, st => {
         if (st.err) { $('#recStat').textContent = '⚠️ ' + st.err; return; }
-        $('#mProg').hidden = false; $('#mProg i').style.width = Math.round(st.level * 100) + '%';
+        if (st.level != null) { $('#mProg').hidden = false; $('#mProg i').style.width = Math.round(st.level * 100) + '%'; }
         $('#recStat').textContent = st.state === 'busy' ? t('stBusy') : st.state === 'speak' ? t('stSpeak') : t('stListen');
       });
-    } else REC.sess = new SysSession((txt) => { $('#partial').textContent = txt; feed(txt, true); }, p => { $('#partial').textContent = p; feed(p, false); });
-    await REC.sess.start(); REC.on = true; $('#mic').classList.add('on'); $('#mic').textContent = t('stop'); KeepAwake.keepAwake().catch(() => {});
+    } else REC.sess = new SysSession((txt, f, id) => { $('#partial').textContent = txt; onHeard(txt, true, id); }, (p, f, id) => { $('#partial').textContent = p; onHeard(p, false, id); });
+    await REC.sess.start(); REC.on = true; REC.t0 = Date.now(); $('#mic').classList.add('on'); $('#mic').textContent = t('stop'); KeepAwake.keepAwake().catch(() => {}); paint(REC.pos);
   } catch (e) {
     console.warn(e); $('#mProg').hidden = true;
     if (eng === 'ai' && await SysSession.available()) { REC.eng = 'sys'; $('#eng').textContent = t('engSys'); return micToggle(); }
-    $('#partial').textContent = t('engNone');
+    $('#recStat').textContent = t('engNone');
   }
 }
+window.__nour = { onHeard: (a, b, c) => onHeard(a, b, c), recap: () => recap() };
+async function finish() { if (REC.on) await stopMic(); recap(); }
+function recap() {
+  const n = REC.pos, ok = REC.st.slice(0, n).filter(x => x === 'ok').length, wr = REC.st.filter(x => x === 'wrong').length, sk = REC.st.filter(x => x === 'skip').length, hi = REC.st.filter(x => x === 'hint').length;
+  const tot = ok + wr + sk + hi, sc = tot ? Math.round(ok / tot * 100) : 0, dur = REC.t0 ? Math.round((Date.now() - REC.t0) / 1000) : 0;
+  const a1 = REC.W[REC.a0 - REC.a0] ? REC.a0 : 1, aN = REC.W[Math.max(0, n - 1)] ? REC.W[Math.max(0, n - 1)].a : a1;
+  $('#rcSur').textContent = `${META[REC.s - 1][1]} · ${a1}–${aN}`; $('#rcScore').textContent = sc + ' %';
+  $('#rcGrade').textContent = t('grades')[sc >= 95 ? 0 : sc >= 85 ? 1 : sc >= 70 ? 2 : 3];
+  $('#rcCd').innerHTML = [[ok, 'rcOk'], [wr, 'rcWrong'], [sk, 'rcSkip'], [`${Math.floor(dur / 60)}:${String(dur % 60).padStart(2, '0')}`, 'rcTime']].map(([v, k]) => `<div><b>${typeof v === 'number' ? num(v) : v}</b><span>${esc(t(k))}</span></div>`).join('');
+  const errs = REC.W.map((x, k) => [x, k]).filter(([x, k]) => REC.st[k] === 'wrong' || REC.st[k] === 'skip' || REC.st[k] === 'hint');
+  $('#rcList').innerHTML = errs.length ? errs.map(([x, k]) => `<div><span>${esc(t('ayahShort'))} ${x.a} · ${esc(t(REC.st[k] === 'wrong' ? 'rcWrong1' : REC.st[k] === 'skip' ? 'rcSkip1' : 'rcHint1'))}${REC.st[k] === 'wrong' && REC.heard[k] ? ` <span class="mute">(${esc(t('heard'))} <span class="ar">${esc(REC.heard[k])}</span>)</span>` : ''}</span><span class="ar ${REC.st[k] === 'wrong' ? 'bad-q' : ''}">${esc(x.w)}</span></div>`).join('') : `<p class="mute">${esc(t('rcNone'))}</p>`;
+  // mémorisation : versets récités sans faute
+  const byA = {}; REC.W.slice(0, n).forEach((x, k) => { byA[x.a] = (byA[x.a] ?? true) && REC.st[k] === 'ok'; });
+  Object.entries(byA).forEach(([a, good]) => { if (good) toggleMem(REC.s, +a, true); });
+  REV[REC.s] = Date.now(); save('rev', REV);
+  const H = load('hist', []); H.unshift({ s: REC.s, a1, aN, sc, d: Date.now() }); save('hist', H.slice(0, 30));
+  REC.firstErr = errs.length ? errs[0][0].a : null; $('#rcFix').hidden = !errs.length;
+  renderProg(); $('#recapD').showModal(); vib('heavy');
+}
 function renderProg() { const c = memCount(); $('#pBar').style.width = (c / 6236 * 100) + '%'; $('#pPct').textContent = t('pct', { n: num(c), p: num(+(c / 6236 * 100).toFixed(1)) });
+  const H = load('hist', []); $('#hist').innerHTML = H.length ? `<p class="mute" style="margin:0 0 4px">${esc(t('histT'))}</p>` + H.slice(0, 5).map(h => `<div class="sw"><span>${esc(META[h.s - 1][1])} ${h.a1}–${h.aN} <span class="mute">· ${new Intl.DateTimeFormat(loc(), { day: 'numeric', month: 'short' }).format(h.d)}</span></span><b class="${h.sc >= 85 ? 'ok-q' : h.sc < 70 ? 'bad-q' : ''}">${h.sc} %</b></div>`).join('') : '';
   const ks = Object.keys(MEM).map(Number).sort((a, b) => a - b), old = ks.filter(s => !REV[s] || Date.now() - REV[s] > 7 * 864e5);
   $('#revL').innerHTML = `<p class="mute">${esc(old.length ? t('rev') : t('revNone'))}</p>` + (old.length ? `<div class="chips" style="margin-bottom:10px">${old.map(s => `<button data-rs="${s}">${s}. ${esc(META[s - 1][1])}</button>`).join('')}</div>` : '');
   $('#progL').innerHTML = ks.map(s => { const m = META[s - 1], n = MEM[s].length; return `<div class="it" data-s="${s}"><div class="num"><span>${s}</span></div><div class="grow"><b>${esc(m[1])}</b> <span class="mute">${num(n)}/${num(m[4])}</span><div class="bar"><i style="width:${n / m[4] * 100}%"></i></div></div><div class="sn">${esc(m[0])}</div></div>`; }).join(''); }
@@ -313,8 +360,7 @@ function stopLive(keep) { const V = $('#vid'); if (hls) { hls.destroy(); hls = n
 function openSet() {
   $('#sLang').innerHTML = [['fr', 'Français'], ['ar', 'العربية'], ['en', 'English']].map(([k, n]) => `<button data-l="${k}" class="${S.lang === k ? 'on' : ''}">${n}</button>`).join('');
   $('#sWall').innerHTML = Object.entries(WALL).map(([k, w]) => `<button data-wall="${k}" class="${S.wall === k ? 'on' : ''}" aria-label="${esc(w.n[S.lang])}"><svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice">${w.svg().replace(/id="(w\d\w*)"/g, 'id="t$1"').replace(/url\(#(w\d\w*)\)/g, 'url(#t$1)')}</svg><span>${esc(w.n[S.lang])}</span></button>`).join('');
-  $('#sCity').innerHTML = (S.city === -2 ? `<option value="-2">${esc(t('here') + ' — ' + S.place)}</option>` : '') + CITIES.map((c, i) => `<option value="${i}">${esc(c[0])}</option>`).join('') + `<option value="-1">${esc(t('manual'))}</option>`;
-  $('#sCity').value = S.city; $('#manual').hidden = S.city !== -1; $('#sLat').value = S.lat; $('#sLon').value = S.lon;
+  $('#cityQ').value = ''; $('#cityR').innerHTML = ''; $('#cityCur').textContent = '📍 ' + S.place + ` (${S.lat.toFixed(3)}, ${S.lon.toFixed(3)})`; $('#cityQ').placeholder = t('citySearch');
   $('#sMeth').innerHTML = Object.entries(METH).map(([k, m]) => `<option value="${k}">${esc(m[0])}${k === 'CUS' ? '' : ` (${m[1]}° / ${typeof m[2] === 'string' ? m[2] + ' min' : m[2] + '°'})`}</option>`).join('');
   $('#sMeth').value = S.meth; $('#cus').hidden = S.meth !== 'CUS'; $('#sCf').value = S.cf || 18; $('#sCi').value = S.ci || 17; $('#sAsr').value = S.asr; $('#sHl').value = S.hl || 'auto'; $('#sTr').value = S.tr;
   $('#sAdj').innerHTML = t('P').map((p, i) => `<div style="width:30%"><label style="margin:2px 0">${esc(p)}</label><input type="number" data-adj="${i}" value="${S.adj[i] || 0}"></div>`).join('');
@@ -324,9 +370,6 @@ function openSet() {
   $('#setD').showModal();
 }
 function closeSet() {
-  const c = +$('#sCity').value;
-  if (c >= 0) { S.city = c; S.lat = CITIES[c][1]; S.lon = CITIES[c][2]; S.place = CITIES[c][0]; }
-  else if (c === -1) { S.city = -1; S.lat = +$('#sLat').value || 0; S.lon = +$('#sLon').value || 0; S.place = S.lat.toFixed(3) + ', ' + S.lon.toFixed(3); }
   S.meth = $('#sMeth').value; S.cf = +$('#sCf').value || 18; S.ci = +$('#sCi').value || 17; S.asr = +$('#sAsr').value; S.hl = $('#sHl').value;
   S.adj = [...document.querySelectorAll('[data-adj]')].map(x => +x.value || 0);
   document.querySelectorAll('[data-nt]').forEach(x => S.notif[+x.dataset.nt] = x.checked);
@@ -334,6 +377,26 @@ function closeSet() {
   const trc = $('#sTr').value !== S.tr; S.tr = $('#sTr').value;
   save('set', S); $('#adh').pause(); $('#setD').close(); curN = null; applyLang(); scheduleAdhan(); if (trc && !$('#qRead').hidden) openSurah(RS);
 }
+
+/* ---------- recherche de ville ---------- */
+let CQ = 0, CR = [];
+async function citySearch(q) {
+  const id = ++CQ; q = q.trim(); if (q.length < 2) { $('#cityR').innerHTML = ''; return; }
+  const n = q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  let res = CITIES.filter(c => c[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(n)).map(c => ({ name: c[0], sub: '', lat: c[1], lon: c[2] }));
+  draw(res);
+  try {
+    const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?count=8&language=${S.lang}&name=${encodeURIComponent(q)}`); const j = await r.json();
+    if (id !== CQ) return;
+    res = res.concat((j.results || []).map(x => ({ name: x.name, sub: [x.admin1, x.country].filter(Boolean).join(', '), lat: x.latitude, lon: x.longitude })));
+    draw(res);
+  } catch { if (!res.length) $('#cityR').innerHTML = `<p class="mute">${esc(t('cityOff'))}</p>`; }
+  function draw(list) { CR = list; $('#cityR').innerHTML = list.slice(0, 10).map((c, i) => `<div class="it" data-ci="${i}"><div class="grow"><b>${esc(c.name)}</b><div class="mute">${esc(c.sub)}</div></div></div>`).join(''); }
+}
+$('#cityQ').addEventListener('input', e => { clearTimeout(citySearch.t); citySearch.t = setTimeout(() => citySearch(e.target.value), 350); });
+document.addEventListener('click', e => { const it = e.target.closest('[data-ci]'); if (!it) return; const c = CR[+it.dataset.ci]; if (!c) return;
+  S.lat = +(+c.lat).toFixed(4); S.lon = +(+c.lon).toFixed(4); S.place = c.name; S.city = -3; save('set', S);
+  $('#cityR').innerHTML = ''; $('#cityQ').value = ''; $('#cityCur').textContent = '✓ ' + c.name + (c.sub ? ' · ' + c.sub : ''); curN = null; renderPrayer(); tick(); scheduleAdhan(); });
 
 /* ---------- partager l'application ---------- */
 const APP_URL = 'https://github.com/djinaya/nour/releases/latest/download/Nour.apk';
@@ -360,7 +423,7 @@ document.addEventListener('click', async e => {
   switch (b.id) {
     case 'setb': openSet(); break;
     case 'shareb': case 'shareb2': shareApp(); break; case 'sClose': closeSet(); break;
-    case 'gps': case 'sGps': if (await useGps() && b.id === 'sGps') { $('#setD').close(); } break;
+    case 'gps': case 'sGps': if (await useGps()) $('#cityCur').textContent = '📍 ' + S.place; break;
     case 'sTest': { const a = ADHANS.find(x => x.id === $('#sVoice').value); const A = $('#adh'); if (!A.paused) { A.pause(); b.textContent = t('test'); } else if (a) { A.src = './adhan/' + a.file; A.play().catch(() => {}); b.textContent = '⏹'; A.onended = () => b.textContent = t('test'); } break; }
     case 'permGo': askPerm(); break;
     case 'back': $('#qRead').hidden = true; $('#qList').hidden = false; renderList(); break;
@@ -372,23 +435,34 @@ document.addEventListener('click', async e => {
     case 'plNext': if (PL.a < META[PL.s - 1][4]) playAyah(PL.s, PL.a + 1); break;
     case 'plPrev': if (PL.a > 1) playAyah(PL.s, PL.a - 1); break;
     case 'plX': AUD.pause(); PL.on = false; $('#player').hidden = true; document.querySelectorAll('.ayah.play').forEach(x => x.classList.remove('play')); KeepAwake.allowSleep().catch(() => {}); break;
+    case 'tjB': S.tj = !S.tj; save('set', S); $('#recTj').checked = S.tj; openSurah(RS, LAST && LAST.s === RS ? LAST.a : 1); break;
     case 'toRec': location.hash = 'hifz'; setRec(RS, 1); break;
     case 'mic': micToggle(); break;
-    case 'hint': if (REC.pos < REC.words.length) { REC.st[REC.pos] = 'hint'; REC.pos++; if (REC.pos >= REC.words.length) verseDone(); else drawRec(); } break;
-    case 'listen': { const wasOn = REC.on; if (wasOn) await micToggle(); PL.cb = wasOn ? () => micToggle() : null; playAyah(REC.s, REC.a, true); break; }
-    case 'showA': REC.st = REC.st.map(s => s === 'h' ? 'hint' : s); REC.pos = REC.words.length; drawRec(); break;
-    case 'nextA': if (REC.a < META[REC.s - 1][4]) setRec(REC.s, REC.a + 1); else if (REC.s < 114) setRec(REC.s + 1, 1); break;
+    case 'hint': hintWord(); break;
+    case 'listen': { const w = REC.W[Math.min(REC.pos, REC.W.length - 1)]; if (w) playAyah(REC.s, w.a, true); break; }
+    case 'rcClose': $('#recapD').close(); break;
+    case 'rcRetry': $('#recapD').close(); setRec(REC.s, REC.a0); break;
+    case 'rcFix': $('#recapD').close(); setRec(REC.s, REC.firstErr || REC.a0); break;
     case 'lastGo': openSurah(LAST ? LAST.s : 1, LAST ? LAST.a : 1); break;
     case 'tasB': { const g = +$('#tasGoal').value; TC++; TAS.n++; save('tas', TAS); vib(TC % g === 0 ? 'heavy' : 'light'); $('#tasB').textContent = num(TC); $('#tasInfo').textContent = t('tasInfo', { n: num(TAS.n) }); break; }
     case 'tasR': TC = 0; drawTas(); break;
   }
 });
 $('#sq').addEventListener('input', renderList);
-$('#sCity').addEventListener('change', e => $('#manual').hidden = +e.target.value !== -1);
+
 $('#sMeth').addEventListener('change', e => $('#cus').hidden = e.target.value !== 'CUS');
 $('#recS').addEventListener('change', e => setRec(+e.target.value, 1)); $('#recA').addEventListener('change', e => setRec(REC.s, +e.target.value));
-$('#recHide').addEventListener('change', () => drawRec());
+$('#recHide').addEventListener('change', () => { S.hide = $('#recHide').checked; save('set', S); paintAll(); });
+$('#recTj').addEventListener('change', async () => { S.tj = $('#recTj').checked; save('set', S); $('#tjLegend').hidden = !S.tj; if (S.tj) { await tjLoad(); tjLegend(); } if (REC.s) { const st = REC.st.slice(), p = REC.pos, h = REC.heard; await setRec(REC.s, REC.a0); REC.st = st; REC.pos = p; REC.heard = h; paintAll(); } });
 addEventListener('hashchange', route);
+/* touche retour d'Android : fermer, revenir, puis réduire l'app */
+App.addListener('backButton', () => {
+  const d = [...document.querySelectorAll('dialog[open]')]; if (d.length) { d[d.length - 1].close(); return; }
+  if (VIEW === 'quran' && !$('#qRead').hidden) { $('#qRead').hidden = true; $('#qList').hidden = false; renderList(); return; }
+  if (VIEW === 'hifz' && REC.on) { stopMic(); return; }
+  if (VIEW !== 'home') { location.hash = 'home'; return; }
+  App.minimizeApp().catch(() => {});
+}).catch(() => {});
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { curN = null; tick(); checkPerm(); } });
 
 function setWall(k) { const w = WALL[k] || WALL.nuit; $('#sky').innerHTML = w.svg(); }
@@ -397,6 +471,7 @@ setWall(S.wall);
 (async () => {
   try { OKREC = await getJ('./data/reciters_ok.json'); if (OKREC && !OKREC.includes(S.rec) && OKREC[0]) S.rec = OKREC[0]; } catch { OKREC = null; }
   await loadAdhans();
+  $('#recHide').checked = !!S.hide; $('#recTj').checked = !!S.tj;
   applyLang(); drawTas(); setInterval(tick, 1000);
   if (NATIVE) {
     LocalNotifications.addListener('localNotificationReceived', () => {});
