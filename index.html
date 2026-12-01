@@ -7,20 +7,7 @@
 <link rel="stylesheet" href="./src/style.css">
 </head>
 <body>
-<svg id="sky" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-<defs>
-<linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#071a1c"/><stop offset=".55" stop-color="#0f3a37"/><stop offset=".8" stop-color="#2c5a4a"/><stop offset="1" stop-color="#3b5d45"/></linearGradient>
-<radialGradient id="g2" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#e5c37a" stop-opacity=".35"/><stop offset="1" stop-color="#e5c37a" stop-opacity="0"/></radialGradient>
-</defs>
-<rect width="400" height="800" fill="url(#g1)"/>
-<g id="stars" fill="#f4eee0"></g>
-<circle cx="300" cy="140" r="70" fill="url(#g2)"/>
-<path d="M300 100a40 40 0 1 0 28 68a32 32 0 1 1 -28 -68z" fill="#f2dfae"/>
-<g fill="#0b2a26" opacity=".9"><path d="M40 560h8v-70l4-10 4 10v70h40v-40a30 30 0 0 1 60 0v40h40v-70l4-10 4 10v70h8v40H40z"/><circle cx="126" cy="512" r="3" fill="#e5c37a"/></g>
-<path d="M0 600C80 560 160 590 230 570S350 540 400 560V800H0z" fill="#1c4438"/>
-<path d="M0 660C90 620 200 660 280 640S370 620 400 630V800H0z" fill="#163a30"/>
-<path d="M0 720C120 690 220 730 400 700V800H0z" fill="#0f2c25"/>
-</svg>
+<svg id="sky" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
 
 <div class="app">
 <header>
@@ -131,6 +118,7 @@
 <dialog id="setD">
   <h2 style="margin-top:0" data-t="sT"></h2>
   <label data-t="sLang"></label><div class="seg" id="sLang"></div>
+  <label data-t="sWall"></label><div class="walls" id="sWall"></div>
   <label data-t="sCity"></label>
   <div class="row"><select id="sCity" class="grow"></select><button id="sGps" data-t="gps"></button></div>
   <div id="manual" class="row" hidden><div class="grow"><label>Lat</label><input type="number" id="sLat" step="0.0001"></div><div class="grow"><label>Lon</label><input type="number" id="sLon" step="0.0001"></div></div>

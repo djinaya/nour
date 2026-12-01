@@ -16,6 +16,7 @@ import { L, PAR, RECITERS, CITIES } from './i18n.js';
 import { METH, dayTimes as calc, qibla } from './prayer.js';
 import { aiAvailable, loadAI, AISession, SysSession, norm, same } from './asr.js';
 import { DK } from './adhkar.js';
+import { WALL } from './wallpapers.js';
 
 const NATIVE = Capacitor.isNativePlatform();
 const $ = s => document.querySelector(s);
@@ -25,7 +26,7 @@ const save = (k, v) => { try { localStorage.setItem('nour.' + k, JSON.stringify(
 const vib = async (s = 'light') => { try { await Haptics.impact({ style: s === 'heavy' ? ImpactStyle.Heavy : ImpactStyle.Light }); } catch {} };
 
 const S = Object.assign({ lang: 'fr', city: 0, lat: 33.5731, lon: -7.5898, place: 'Casablanca', meth: 'MA', asr: 1, hl: 'auto', adj: [0, 0, 0, 0, 0, 0], tr: 'fr', fs: 26,
-  rec: 'Alafasy_128kbps', voice: '', notif: [true, false, true, true, true, true] }, load('set', {}));
+  rec: 'Alafasy_128kbps', wall: 'nuit', voice: '', notif: [true, false, true, true, true, true] }, load('set', {}));
 const t = (k, o) => { let s = L[S.lang][k]; if (o) for (const x in o) s = s.replace('{' + x + '}', o[x]); return s; };
 const loc = () => S.lang === 'ar' ? 'ar' : S.lang;
 const num = n => new Intl.NumberFormat(loc()).format(n);
@@ -311,6 +312,7 @@ function stopLive(keep) { const V = $('#vid'); if (hls) { hls.destroy(); hls = n
 /* ---------- Réglages ---------- */
 function openSet() {
   $('#sLang').innerHTML = [['fr', 'Français'], ['ar', 'العربية'], ['en', 'English']].map(([k, n]) => `<button data-l="${k}" class="${S.lang === k ? 'on' : ''}">${n}</button>`).join('');
+  $('#sWall').innerHTML = Object.entries(WALL).map(([k, w]) => `<button data-wall="${k}" class="${S.wall === k ? 'on' : ''}" aria-label="${esc(w.n[S.lang])}"><svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice">${w.svg().replace(/id="(w\d\w*)"/g, 'id="t$1"').replace(/url\(#(w\d\w*)\)/g, 'url(#t$1)')}</svg><span>${esc(w.n[S.lang])}</span></button>`).join('');
   $('#sCity').innerHTML = (S.city === -2 ? `<option value="-2">${esc(t('here') + ' — ' + S.place)}</option>` : '') + CITIES.map((c, i) => `<option value="${i}">${esc(c[0])}</option>`).join('') + `<option value="-1">${esc(t('manual'))}</option>`;
   $('#sCity').value = S.city; $('#manual').hidden = S.city !== -1; $('#sLat').value = S.lat; $('#sLon').value = S.lon;
   $('#sMeth').innerHTML = Object.entries(METH).map(([k, m]) => `<option value="${k}">${esc(m[0])}${k === 'CUS' ? '' : ` (${m[1]}° / ${typeof m[2] === 'string' ? m[2] + ' min' : m[2] + '°'})`}</option>`).join('');
@@ -348,6 +350,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('button,.it'); if (!b) return;
   if (b.matches('.it[data-s]')) { openSurah(+b.dataset.s); return; }
   if (b.dataset.a) { const a = +b.dataset.a; toggleMem(RS, a); $('#a' + a).classList.toggle('mem'); updMemBtn(); return; }
+  if (b.dataset.wall) { S.wall = b.dataset.wall; save('set', S); setWall(S.wall); document.querySelectorAll('#sWall button').forEach(x => x.classList.toggle('on', x === b)); return; }
   if (b.dataset.l) { S.lang = b.dataset.l; document.querySelectorAll('#sLang button').forEach(x => x.classList.toggle('on', x === b)); return; }
   if (b.dataset.rs) { setRec(+b.dataset.rs, 1); scrollTo(0, 0); return; }
   if (b.dataset.lv !== undefined) { playLive(+b.dataset.lv); return; }
@@ -388,8 +391,8 @@ $('#recHide').addEventListener('change', () => drawRec());
 addEventListener('hashchange', route);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { curN = null; tick(); checkPerm(); } });
 
-/* étoiles */
-let st = ''; for (let i = 0; i < 90; i++) { const x = (i * 97.3) % 400, y = (i * 53.7) % 480, r = ((i * 7) % 10) / 10 * 1.1 + .3; st += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}" opacity="${(.3 + ((i * 13) % 7) / 10).toFixed(2)}"/>`; } $('#stars').innerHTML = st;
+function setWall(k) { const w = WALL[k] || WALL.nuit; $('#sky').innerHTML = w.svg(); }
+setWall(S.wall);
 
 (async () => {
   try { OKREC = await getJ('./data/reciters_ok.json'); if (OKREC && !OKREC.includes(S.rec) && OKREC[0]) S.rec = OKREC[0]; } catch { OKREC = null; }
