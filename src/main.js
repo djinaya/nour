@@ -217,39 +217,51 @@ AUD.addEventListener('error', () => { if (PL.on) alertMsg('Audio : ' + (navigato
 /* ---------- Récitation (hifz) ---------- */
 const REC = { s: 0, a: 1, words: [], st: [], pos: 0, ok: 0, bad: 0, on: false, sess: null, eng: null };
 function fillRecSel() { $('#recS').innerHTML = META.map((m, i) => `<option value="${i + 1}">${i + 1}. ${esc(m[1])} — ${esc(m[0])}</option>`).join(''); if (REC.s) $('#recS').value = REC.s; }
-async function setRec(s, a) { await quran(); s = Math.min(114, Math.max(1, s)); a = Math.min(META[s - 1][4], Math.max(1, a || 1));
+async function setRec(s, a) { await quran(); $('#recPrev').innerHTML = ''; s = Math.min(114, Math.max(1, s)); a = Math.min(META[s - 1][4], Math.max(1, a || 1));
   Object.assign(REC, { s, a, pos: 0, words: QAR[s - 1][a - 1].split(/\s+/).filter(w => norm(w)), st: [] }); REC.st = REC.words.map(() => 'h');
   $('#recS').value = s; $('#recA').value = a; $('#recA').max = META[s - 1][4]; drawRec(); }
 function drawRec(msg) { const hide = $('#recHide').checked;
   $('#recText').innerHTML = REC.words.map((w, i) => `<span class="w ${REC.st[i] === 'h' ? (hide ? 'h' : '') : REC.st[i]}">${esc(w)}</span>`).join(' ') + ` <span class="am">${REC.a}</span>`;
   $('#recPos').textContent = t('ayah', { a: REC.a, n: META[REC.s - 1][4] }); $('#recScore').textContent = msg || t('score', { ok: REC.ok, bad: REC.bad }); }
-function feed(text) {
-  let adv = false;
-  for (const w of text.split(/\s+/)) { if (!norm(w) || REC.pos >= REC.words.length) continue;
+function feed(text, final = true) {
+  const ws = text.split(/\s+/).filter(w => norm(w));
+  for (let i = 0; i < ws.length; i++) {
+    if (REC.pos >= REC.words.length) break;
+    const w = ws[i];
     let k = -1; for (let j = 0; j < 4 && REC.pos + j < REC.words.length; j++) if (same(w, REC.words[REC.pos + j])) { k = j; break; }
     if (k < 0) continue;
     for (let j = 0; j < k; j++) { REC.st[REC.pos + j] = 'miss'; REC.bad++; }
-    REC.st[REC.pos + k] = 'ok'; REC.ok++; REC.pos += k + 1; adv = true; }
-  if (adv && REC.sess) REC.sess.consumed();
-  if (REC.pos >= REC.words.length) { verseDone(); } else drawRec();
+    REC.st[REC.pos + k] = 'ok'; REC.ok++; REC.pos += k + 1;
+    if (REC.pos >= REC.words.length) { verseDone(); if (!final) return; }   // la suite de la phrase passe au verset suivant
+  }
+  drawRec();
 }
-function verseDone() { REV[REC.s] = Date.now(); save('rev', REV); if (!REC.st.includes('miss')) toggleMem(REC.s, REC.a, true); drawRec(t('done')); vib();
-  const s = REC.s, a = REC.a; setTimeout(() => { if (REC.s === s && REC.a === a) { if (a < META[s - 1][4]) setRec(s, a + 1); else if (s < 114) setRec(s + 1, 1); } }, 1200); }
+function setRecSync(s, a) { Object.assign(REC, { s, a, pos: 0, words: QAR[s - 1][a - 1].split(/\s+/).filter(w => norm(w)) }); REC.st = REC.words.map(() => 'h'); $('#recS').value = s; $('#recA').value = a; $('#recA').max = META[s - 1][4]; }
+function verseDone() {
+  REV[REC.s] = Date.now(); save('rev', REV); const clean = !REC.st.includes('miss'); if (clean) toggleMem(REC.s, REC.a, true); vib();
+  $('#recPrev').innerHTML = `<span class="${clean ? 'ok-q' : ''}">✓ ${esc(t('ayah', { a: REC.a, n: META[REC.s - 1][4] }))}</span> ` + REC.words.map((w, i) => `<span class="w ${REC.st[i] === 'h' ? '' : REC.st[i]}">${esc(w)}</span>`).join(' ');
+  const s = REC.s, a = REC.a; if (a < META[s - 1][4]) setRecSync(s, a + 1); else if (s < 114) setRecSync(s + 1, 1);
+  drawRec();
+}
 async function pickEngine() {
   if (REC.eng) return REC.eng;
   if (await aiAvailable()) REC.eng = 'ai'; else if (await SysSession.available()) REC.eng = 'sys'; else REC.eng = 'none';
   $('#eng').textContent = t(REC.eng === 'ai' ? 'engAI' : REC.eng === 'sys' ? 'engSys' : 'engNone'); return REC.eng;
 }
 async function micToggle() {
-  if (REC.on) { REC.on = false; $('#mic').classList.remove('on'); $('#mic').textContent = t('mic'); try { await REC.sess.stop(); } catch {} REC.sess = null; KeepAwake.allowSleep().catch(() => {}); return; }
+  if (REC.on) { REC.on = false; $('#mic').classList.remove('on'); $('#mic').textContent = t('mic'); $('#recStat').textContent = ''; $('#mProg').hidden = true; try { await REC.sess.stop(); } catch {} REC.sess = null; KeepAwake.allowSleep().catch(() => {}); return; }
   const eng = await pickEngine(); if (eng === 'none') { $('#partial').textContent = t('engNone'); return; }
   try {
     if (eng === 'ai') {
       $('#partial').textContent = t('loadAI'); $('#mProg').hidden = false;
       await loadAI(p => { $('#mProg i').style.width = (p * 100) + '%'; });
       $('#mProg').hidden = true; $('#partial').textContent = '';
-      REC.sess = new AISession(txt => { $('#partial').textContent = txt; feed(txt); });
-    } else REC.sess = new SysSession(txt => { $('#partial').textContent = ''; feed(txt); }, p => { $('#partial').textContent = p; feed(p); });
+      REC.sess = new AISession((txt, fin) => { $('#partial').textContent = txt; feed(txt, fin); }, st => {
+        if (st.err) { $('#recStat').textContent = '⚠️ ' + st.err; return; }
+        $('#mProg').hidden = false; $('#mProg i').style.width = Math.round(st.level * 100) + '%';
+        $('#recStat').textContent = st.state === 'busy' ? t('stBusy') : st.state === 'speak' ? t('stSpeak') : t('stListen');
+      });
+    } else REC.sess = new SysSession((txt) => { $('#partial').textContent = txt; feed(txt, true); }, p => { $('#partial').textContent = p; feed(p, false); });
     await REC.sess.start(); REC.on = true; $('#mic').classList.add('on'); $('#mic').textContent = t('stop'); KeepAwake.keepAwake().catch(() => {});
   } catch (e) {
     console.warn(e); $('#mProg').hidden = true;

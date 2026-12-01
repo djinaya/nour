@@ -15,7 +15,7 @@ seg:['Matin','Soir','Après la prière'],tasT:'Tasbih',tasR:'Remettre à zéro',
 lv:['La Mecque','Médine','Radio Coran'],lvD:['Masjid al-Haram — chaîne Al-Qur\'an Al-Karim','Masjid an-Nabawi — chaîne As-Sunnah An-Nabawiyya','Idhâ\'at al-Qur\'ân al-Karîm (Arabie saoudite)'],lvErr:'Flux indisponible, essai d\'une autre source…',lvFail:'Le direct ne répond pas. Essayez YouTube.',openYt:'Ouvrir dans YouTube',
 sT:'Réglages',sLang:'Langue',sCity:'Lieu',manual:'Autre (coordonnées)',here:'Ma position GPS',sMeth:'Méthode de calcul',sAsr:'Asr',sHl:'Hautes latitudes',sAdj:'Ajustements (minutes) — alignez sur votre mosquée',
 sAdhan:'Adhan et notifications',sVoice:'Voix de l\'adhan',test:'▶ Tester',sTr:'Traduction',sRec:'Récitateur',close:'Enregistrer',
-enable:'Activer',permTxt:'Activez les notifications pour entendre l\'adhan à l\'heure de chaque prière.',exact:'Autorisez les « alarmes exactes » pour un adhan à la minute près.',noAdhan:'Son de notification standard',stopAdhan:'Arrêter l\'adhan'},
+enable:'Activer',permTxt:'Activez les notifications pour entendre l\'adhan à l\'heure de chaque prière.',exact:'Autorisez les « alarmes exactes » pour un adhan à la minute près.',noAdhan:'Son de notification standard',stopAdhan:'Arrêter l\'adhan',stListen:'🎙 J\'écoute… récitez',stSpeak:'🎙 Je vous entends…',stBusy:'⏳ Analyse de la récitation…'},
 en:{sub:'Quran · Prayer · Hifz',home:'Home',prayer:'Prayer',quran:'Quran',hifz:'Hifz',adhkar:'Adhkar',live:'Live',next:'Next prayer',at:'at',
 ram:'Ramadan {y} begins in',ramNow:'Ramadan Mubarak! Day {d}',ramNote:'Estimated start {d} (Umm al-Qura calendar). Actual date depends on moon sighting, ±1 day.',d:'days',h:'hours',m:'min',s:'sec',
 lastT:'Continue reading',lastNone:'Start with Al-Fatihah',go:'Read',pct:'{n} of 6236 verses memorised ({p}%)',
@@ -32,7 +32,7 @@ seg:['Morning','Evening','After prayer'],tasT:'Tasbih',tasR:'Reset',tasInfo:'Tot
 lv:['Makkah','Madinah','Quran Radio'],lvD:['Masjid al-Haram — Saudi Quran TV','Masjid an-Nabawi — Saudi Sunnah TV','Holy Quran Radio (Saudi Arabia)'],lvErr:'Stream unavailable, trying another source…',lvFail:'The stream is not responding. Try YouTube.',openYt:'Open in YouTube',
 sT:'Settings',sLang:'Language',sCity:'Location',manual:'Other (coordinates)',here:'My GPS location',sMeth:'Calculation method',sAsr:'Asr',sHl:'High latitudes',sAdj:'Adjustments (minutes) — match your mosque',
 sAdhan:'Adhan & notifications',sVoice:'Adhan voice',test:'▶ Test',sTr:'Translation',sRec:'Reciter',close:'Save',
-enable:'Enable',permTxt:'Enable notifications to hear the adhan at each prayer time.',exact:'Allow “exact alarms” for an on-time adhan.',noAdhan:'Default notification sound',stopAdhan:'Stop adhan'},
+enable:'Enable',permTxt:'Enable notifications to hear the adhan at each prayer time.',exact:'Allow “exact alarms” for an on-time adhan.',noAdhan:'Default notification sound',stopAdhan:'Stop adhan',stListen:'🎙 Listening… recite',stSpeak:'🎙 Hearing you…',stBusy:'⏳ Analysing recitation…'},
 ar:{sub:'قرآن · صلاة · حفظ',home:'الرئيسية',prayer:'الصلاة',quran:'القرآن',hifz:'الحفظ',adhkar:'الأذكار',live:'مباشر',next:'الصلاة القادمة',at:'على',
 ram:'يبدأ رمضان {y} بعد',ramNow:'رمضان مبارك! اليوم {d}',ramNote:'البداية المتوقعة {d} (تقويم أم القرى). التاريخ الفعلي حسب رؤية الهلال، ±يوم.',d:'يوم',h:'ساعة',m:'دقيقة',s:'ثانية',
 lastT:'متابعة القراءة',lastNone:'ابدأ بسورة الفاتحة',go:'اقرأ',pct:'{n} آية محفوظة من 6236 ({p}٪)',
@@ -49,7 +49,7 @@ seg:['الصباح','المساء','بعد الصلاة'],tasT:'التسبيح',
 lv:['مكة','المدينة','إذاعة القرآن'],lvD:['المسجد الحرام — قناة القرآن الكريم','المسجد النبوي — قناة السنة النبوية','إذاعة القرآن الكريم من السعودية'],lvErr:'البث غير متاح، تجربة مصدر آخر…',lvFail:'البث لا يستجيب. جرّب يوتيوب.',openYt:'فتح في يوتيوب',
 sT:'الإعدادات',sLang:'اللغة',sCity:'الموقع',manual:'أخرى (إحداثيات)',here:'موقعي GPS',sMeth:'طريقة الحساب',sAsr:'العصر',sHl:'خطوط العرض العليا',sAdj:'تعديلات (دقائق) — طابق مسجدك',
 sAdhan:'الأذان والتنبيهات',sVoice:'صوت الأذان',test:'▶ تجربة',sTr:'الترجمة',sRec:'القارئ',close:'حفظ',
-enable:'تفعيل',permTxt:'فعّل التنبيهات لسماع الأذان في وقت كل صلاة.',exact:'اسمح بـ«المنبهات الدقيقة» ليؤذَّن في الوقت تمامًا.',noAdhan:'صوت التنبيه العادي',stopAdhan:'إيقاف الأذان'}};
+enable:'تفعيل',permTxt:'فعّل التنبيهات لسماع الأذان في وقت كل صلاة.',exact:'اسمح بـ«المنبهات الدقيقة» ليؤذَّن في الوقت تمامًا.',noAdhan:'صوت التنبيه العادي',stopAdhan:'إيقاف الأذان',stListen:'🎙 أستمع… ابدأ التلاوة',stSpeak:'🎙 أسمعك…',stBusy:'⏳ جارٍ تحليل التلاوة…'}};
 
 export const PAR=['الفجر','الشروق','الظهر','العصر','المغرب','العشاء'];
 
