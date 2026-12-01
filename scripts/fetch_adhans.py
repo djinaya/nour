@@ -14,6 +14,13 @@ except Exception as e:
     print('liste GitHub indisponible', e)
 for i in [1, 2, 4, 7, 9, 12]:
     cands.append((f'https://www.islamcan.com/audio/adhan/azan{i}.mp3', f'Adhan {i}'))
+PREF = ['makkah', 'madina', 'mishary', 'abed', 'menshawy', 'fajer']
+def rank(c):
+    n = c[1].lower()
+    for i, k in enumerate(PREF):
+        if k in n: return i
+    return 50 if 'github' in c[0] else 99
+cands.sort(key=rank)
 print('candidats:', [c[1] for c in cands])
 out = []
 for url, name in cands:
@@ -21,8 +28,8 @@ for url, name in cands:
     n = len(out) + 1; raw = f'/tmp/a{n}.mp3'
     try:
         with urllib.request.urlopen(urllib.request.Request(url, headers=H), timeout=60) as r, open(raw, 'wb') as f: f.write(r.read())
-        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', raw, '-t', '240', '-ac', '1', '-ar', '44100', '-b:a', '96k', f'{OUT}/adhan_{n}.mp3'], check=True)
-        nice = re.sub(r'[_-]+', ' ', name).strip().title()
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', raw, '-map', '0:a:0', '-vn', '-t', '240', '-ac', '1', '-ar', '44100', '-b:a', '96k', f'{OUT}/adhan_{n}.mp3'], check=True)
+        nice = re.sub(r'^athan\s*', '', re.sub(r'[_-]+', ' ', name), flags=re.I).strip().title() or name
         out.append({'id': str(n), 'name': nice, 'file': f'adhan_{n}.mp3', 'raw': f'adhan_{n}.mp3'})
         print('ok', nice)
     except Exception as e:

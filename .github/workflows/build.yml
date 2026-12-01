@@ -56,8 +56,8 @@ jobs:
         if: steps.mcache.outputs.cache-hit != 'true'
         continue-on-error: true
         run: |
-          pip install -q torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
-          pip install -q "optimum[exporters]==1.24.0" "transformers==4.48.3" "onnx==1.17.0" "onnxruntime==1.20.1" "numpy<2" sentencepiece
+          pip install -q torch==2.4.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q "optimum[exporters]==1.24.0" "transformers==4.48.3" "onnx==1.17.0" "onnxruntime==1.20.1" "numpy<2" sentencepiece onnxscript
           python scripts/convert_model.py
 
       - name: Tester le modèle sur de vraies récitations
