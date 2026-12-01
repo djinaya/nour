@@ -14,6 +14,6 @@ fs.mkdirSync(path.join(res, 'drawable'), { recursive: true });
 fs.writeFileSync(path.join(res, 'drawable', 'ic_stat_nour.xml'), `<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"><path android:fillColor="#FFFFFFFF" android:pathData="M12,2a10,10 0,1 0,7.07 17.07A8,8 0,1 1,12 2z"/></vector>`);
 // pas de compression des modèles et sons (chargement plus rapide)
 const g = 'android/app/build.gradle'; let b = fs.readFileSync(g, 'utf8');
-if (!b.includes('noCompress')) b = b.replace(/android\s*\{/, `android {\n    androidResources { noCompress += ['onnx', 'mp3', 'wasm', 'json'] }`);
+if (!b.includes('noCompress')) b = b.replace(/android\s*\{/, `android {\n    androidResources { noCompress += ['mp3'] }`);
 fs.writeFileSync(g, b);
 console.log('Android patché');

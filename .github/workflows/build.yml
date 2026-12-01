@@ -50,13 +50,13 @@ jobs:
         uses: actions/cache@v4
         with:
           path: public/models/tarteel
-          key: tarteel-onnx-v3-${{ hashFiles('scripts/convert_model.py') }}
+          key: tarteel-onnx-v4-${{ hashFiles('scripts/convert_model.py') }}
 
       - name: Convertir le modèle de récitation (Whisper Tarteel → ONNX)
         if: steps.mcache.outputs.cache-hit != 'true'
         continue-on-error: true
         run: |
-          pip install -q --extra-index-url https://download.pytorch.org/whl/cpu "torch==2.4.1+cpu" "optimum[exporters]==1.24.0" "transformers==4.48.3" "onnx==1.17.0" "onnxruntime==1.20.1" "numpy<2" sentencepiece
+          pip install -q --extra-index-url https://download.pytorch.org/whl/cpu "torch==2.4.1+cpu" "optimum[exporters]==1.21.3" "transformers==4.43.4" "onnx==1.16.2" "onnxruntime==1.19.2" "numpy<2" sentencepiece
           python -c "import torch, transformers, optimum; print('torch', torch.__version__, 'transformers', transformers.__version__)"
           python scripts/convert_model.py || (rm -rf public/models/tarteel && exit 1)
 
@@ -74,6 +74,7 @@ jobs:
       - name: Construire le site
         run: |
           npm run build
+          rm -f dist/assets/ort-wasm*.wasm
           du -sh dist; ls -R dist | head -50
 
       - name: Clé de signature (gardée entre les versions)
