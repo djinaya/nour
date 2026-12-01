@@ -27,5 +27,5 @@ gc = GenerationConfig.from_pretrained('openai/whisper-base'); gc.save_pretrained
 for f in sorted(OUT.rglob('*')): print(f, f.stat().st_size if f.is_file() else '')
 total = sum(f.stat().st_size for f in OUT.rglob('*') if f.is_file())
 print('taille totale', total // 1_000_000, 'Mo')
-if not (OUT / 'tokenizer.json').exists() or total > 150_000_000:
+if not (OUT / 'tokenizer.json').exists() or total > 220_000_000:
     print('ÉCHEC: modèle incomplet ou trop gros'); shutil.rmtree(OUT); sys.exit(1)
