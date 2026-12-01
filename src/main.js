@@ -1,7 +1,14 @@
+import '@fontsource/amiri-quran/400.css';
+import '@fontsource/noto-naskh-arabic/400.css';
+import '@fontsource/noto-naskh-arabic/700.css';
+import '@fontsource/figtree/400.css';
+import '@fontsource/figtree/600.css';
+import '@fontsource/figtree/700.css';
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Geolocation } from '@capacitor/geolocation';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
+import { Share } from '@capacitor/share';
 import { KeepAwake } from '@capacitor-community/keep-awake';
 import Hls from 'hls.js';
 import { META } from './meta.js';
@@ -326,6 +333,15 @@ function closeSet() {
   save('set', S); $('#adh').pause(); $('#setD').close(); curN = null; applyLang(); scheduleAdhan(); if (trc && !$('#qRead').hidden) openSurah(RS);
 }
 
+/* ---------- partager l'application ---------- */
+const APP_URL = 'https://github.com/djinaya/nour/releases/latest/download/Nour.apk';
+async function shareApp() {
+  const text = t('shMsg') + '\n' + APP_URL;
+  try { if (NATIVE) { await Share.share({ title: 'Nour', text, dialogTitle: t('shBtn') }); return; } } catch (e) { if (String(e).includes('cancel')) return; }
+  try { if (navigator.share) { await navigator.share({ title: 'Nour', text }); return; } } catch { return; }
+  try { await navigator.clipboard.writeText(text); alertMsg(t('shCopied')); } catch { alertMsg(APP_URL); }
+}
+
 /* ---------- événements ---------- */
 document.addEventListener('click', async e => {
   const pa = e.target.closest('.ayah[data-pa]'); if (pa && !e.target.closest('button')) { playAyah(RS, +pa.dataset.pa, true); return; }
@@ -339,7 +355,8 @@ document.addEventListener('click', async e => {
   if (b.dataset.i !== undefined && b.closest('#dSeg')) { DSEG = +b.dataset.i; renderDhikr(); return; }
   if (b.dataset.ti !== undefined) { TI = +b.dataset.ti; TC = 0; drawTas(); return; }
   switch (b.id) {
-    case 'setb': openSet(); break; case 'sClose': closeSet(); break;
+    case 'setb': openSet(); break;
+    case 'shareb': case 'shareb2': shareApp(); break; case 'sClose': closeSet(); break;
     case 'gps': case 'sGps': if (await useGps() && b.id === 'sGps') { $('#setD').close(); } break;
     case 'sTest': { const a = ADHANS.find(x => x.id === $('#sVoice').value); const A = $('#adh'); if (!A.paused) { A.pause(); b.textContent = t('test'); } else if (a) { A.src = './adhan/' + a.file; A.play().catch(() => {}); b.textContent = '⏹'; A.onended = () => b.textContent = t('test'); } break; }
     case 'permGo': askPerm(); break;

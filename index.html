@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Nour — Coran & Prière</title>
-<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Figtree:wght@400;600;700&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./src/style.css">
 </head>
 <body>
@@ -26,6 +25,7 @@
 <div class="app">
 <header>
   <h1>Nour<small id="sub"></small></h1>
+  <button class="icon" id="shareb" aria-label="Partager"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></button>
   <button class="icon" id="setb" aria-label="Réglages"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button>
 </header>
 
@@ -41,6 +41,7 @@
     <div class="row"><div class="grow"><h2 data-t="lastT"></h2><div id="lastR" class="mute"></div></div><button class="pri" id="lastGo" data-t="go"></button></div>
     <div class="bar"><i id="hBar" style="width:0"></i></div><div class="mute" id="hPct" style="margin-top:6px"></div>
   </div>
+  <div class="card"><div class="row"><div class="grow"><h2 data-t="shT"></h2><div class="mute" data-t="shD"></div></div><button class="pri" id="shareb2" data-t="shBtn"></button></div></div>
   <div class="card" id="permCard" hidden><div class="row"><div class="grow mute" id="permTxt"></div><button class="pri" id="permGo" data-t="enable"></button></div></div>
 </section>
 

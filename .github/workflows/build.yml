@@ -16,6 +16,8 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      KS: ${{ secrets.UPLOAD_KEYSTORE_B64 }}
     steps:
       - uses: actions/checkout@v4
 
@@ -98,10 +100,29 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk ../Nour.apk
           ls -la ../Nour.apk
 
+      - name: Version Play Store (AAB signé)
+        if: env.KS != ''
+        env:
+          KS: ${{ secrets.UPLOAD_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+        working-directory: android
+        run: |
+          echo "$KS" | base64 -d > upload.jks
+          ./gradlew bundleRelease --no-daemon -q \
+            -Pandroid.injected.signing.store.file=$PWD/upload.jks \
+            -Pandroid.injected.signing.store.password="$KS_PASS" \
+            -Pandroid.injected.signing.key.alias=upload \
+            -Pandroid.injected.signing.key.password="$KS_PASS"
+          cp app/build/outputs/bundle/release/app-release.aab ../Nour-PlayStore.aab
+          rm upload.jks
+
       - uses: actions/upload-artifact@v4
         with:
           name: Nour-apk
-          path: Nour.apk
+          path: |
+            Nour.apk
+            Nour-PlayStore.aab
+          if-no-files-found: ignore
 
       - name: Publier la version
         uses: softprops/action-gh-release@v2

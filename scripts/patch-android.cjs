@@ -15,5 +15,7 @@ fs.writeFileSync(path.join(res, 'drawable', 'ic_stat_nour.xml'), `<vector xmlns:
 // pas de compression des modèles et sons (chargement plus rapide)
 const g = 'android/app/build.gradle'; let b = fs.readFileSync(g, 'utf8');
 if (!b.includes('noCompress')) b = b.replace(/android\s*\{/, `android {\n    androidResources { noCompress += ['mp3'] }`);
+const rn = process.env.GITHUB_RUN_NUMBER || '1';
+b = b.replace(/versionCode \d+/, 'versionCode ' + rn).replace(/versionName "[^"]*"/, 'versionName "1.0.' + rn + '"');
 fs.writeFileSync(g, b);
 console.log('Android patché');
