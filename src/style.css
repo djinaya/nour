@@ -1,0 +1,101 @@
+
+/* VOICE: calme, recueilli, précis — un compagnon de prière, pas un gadget
+   IDEA: un ciel de désert la nuit, vu depuis le seuil d'une mosquée
+   PICTURE: dunes en couches, croissant, étoiles, silhouette de minarets (aucun visage)
+   COLOUR and TYPE: émeraude nocturne, sable clair, or doux ; Figtree + Noto Naskh, Amiri Quran pour le Coran
+   LAYOUT: application mobile, en-tête, contenu en cartes vitrées, barre d'onglets en bas */
+:root{color-scheme:dark;--bg:#0c2622;--bg2:#123a33;--ink:#f4eee0;--mute:#b9c7bf;--gold:#e5c37a;--ok:#7fd6a6;--bad:#ff8f7a;--warn:#f2c14e;--card:rgba(10,32,28,.72);--line:rgba(229,195,122,.22)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.55 Figtree,"Noto Naskh Arabic",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+[dir=rtl] body{font-family:"Noto Naskh Arabic",Figtree,sans-serif}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.app{position:relative;z-index:1;max-width:620px;margin:0 auto;padding:0 14px 96px}
+header{display:flex;align-items:center;gap:10px;padding:16px 2px 8px}
+header h1{font-size:22px;margin:0;font-weight:700;letter-spacing:.2px;flex:1}
+header h1 small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
+.btn,button{font:inherit;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:8px 14px;cursor:pointer}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button.pri{background:var(--gold);color:#1d1606;border-color:var(--gold);font-weight:700}
+button.ghost{background:transparent}
+button:disabled{opacity:.45}
+.icon{width:44px;padding:0;display:grid;place-items:center}
+.card{background:var(--card);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0}
+.card h2{font-size:18px;margin:0 0 8px}
+.mute{color:var(--mute);font-size:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+select,input[type=text],input[type=number],input[type=search],textarea{font:inherit;font-size:16px;color:var(--ink);background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:8px 12px;width:100%}
+select option{background:#123a33}
+label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+.hero{text-align:center;padding:22px 16px}
+.hero .lbl{font-size:15px;color:var(--mute)}
+.hero .big{font-size:clamp(44px,13vw,64px);font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums;margin:6px 0}
+.hero .nm{font-size:26px;font-weight:700;color:var(--gold)}
+.times{display:grid;gap:6px}
+.t{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04)}
+.t b{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:18px}
+.t.now{background:rgba(229,195,122,.16);border:1px solid var(--gold)}
+.t .ar{font-family:"Noto Naskh Arabic";color:var(--mute);font-size:15px;margin-inline-start:8px}
+.cd{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}
+.cd div{background:rgba(255,255,255,.05);border-radius:12px;padding:10px 4px}
+.cd b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
+.cd span{font-size:13px;color:var(--mute)}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:5;background:rgba(8,26,23,.94);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs div{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));max-width:620px;width:100%}
+nav.tabs a{color:var(--mute);text-decoration:none;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 10px;min-height:56px}
+nav.tabs a svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.7}
+nav.tabs a.on{color:var(--gold)}
+section[data-v]{display:none}section[data-v].on{display:block}
+.list .it{display:flex;align-items:center;gap:12px;padding:10px 6px;border-bottom:1px solid rgba(255,255,255,.06);cursor:pointer}
+.num{width:36px;height:36px;flex:none;display:grid;place-items:center;border:1px solid var(--gold);border-radius:10px;transform:rotate(45deg);font-size:13px}
+.num span{transform:rotate(-45deg)}
+.sn{font-family:"Amiri Quran","Noto Naskh Arabic",serif;font-size:22px;color:var(--gold);white-space:nowrap}
+.bar{height:6px;background:rgba(255,255,255,.08);border-radius:6px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--ok);border-radius:6px}
+.ayah{padding:14px 4px;border-bottom:1px solid rgba(255,255,255,.07)}
+.qt{font-family:"Amiri Quran","Noto Naskh Arabic",serif;direction:rtl;text-align:right;line-height:2.25;font-size:var(--qs,26px)}
+.tr{font-size:15px;color:var(--mute);margin-top:6px}
+.am{display:inline-grid;place-items:center;min-width:32px;height:32px;border:1px solid var(--gold);border-radius:50%;font-size:14px;font-family:Figtree;color:var(--gold);margin:0 6px;vertical-align:middle;direction:ltr}
+.ayah.mem .am{background:var(--ok);color:#0c2622;border-color:var(--ok)}
+.ayah.last{background:rgba(229,195,122,.08);border-radius:10px}
+.basm{text-align:center;font-family:"Amiri Quran",serif;font-size:28px;color:var(--gold);margin:10px 0 4px;direction:rtl}
+.compass{position:relative;width:min(260px,70vw);aspect-ratio:1;margin:8px auto}
+.compass svg{width:100%;height:100%}
+.w{display:inline-block;margin:0 3px;padding:0 2px;border-radius:6px;transition:background .3s}
+.w.h{color:transparent;background:rgba(255,255,255,.07);user-select:none}
+.w.ok{color:var(--ok)}.w.miss{color:var(--bad);text-decoration:underline wavy}.w.hint{color:var(--warn)}
+.mic{width:84px;height:84px;border-radius:50%;font-size:14px;display:grid;place-items:center;margin:0 auto}
+.mic.on{background:var(--bad);border-color:var(--bad);animation:p 1.4s infinite}
+@keyframes p{50%{box-shadow:0 0 0 12px rgba(255,143,122,.15)}}
+@media (prefers-reduced-motion:reduce){.mic.on{animation:none}.w{transition:none}}
+.dk{direction:rtl;text-align:right;font-family:"Noto Naskh Arabic",serif;font-size:20px;line-height:2}
+.cnt{min-width:88px;font-variant-numeric:tabular-nums;font-weight:700}
+.cnt.done{background:var(--ok);color:#0c2622;border-color:var(--ok)}
+.tasb{width:min(230px,62vw);aspect-ratio:1;border-radius:50%;font-size:52px;font-weight:700;display:grid;place-items:center;margin:10px auto;background:radial-gradient(circle at 35% 30%,rgba(229,195,122,.35),rgba(229,195,122,.08));border:2px solid var(--gold);font-variant-numeric:tabular-nums}
+.live{display:block;color:var(--ink);text-decoration:none}
+.live svg{width:100%;height:auto;border-radius:14px;display:block}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.chips button{flex:none;min-height:40px}
+.chips button.on{background:var(--gold);color:#1d1606}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg button.on{background:var(--gold);color:#1d1606}
+dialog{background:#0f2f2a;color:var(--ink);border:1px solid var(--line);border-radius:18px;width:min(560px,94vw);padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+.tag{font-size:12px;border:1px solid var(--line);border-radius:20px;padding:2px 8px;color:var(--mute)}
+
+body{padding-top:env(safe-area-inset-top)}
+.dial{transition:transform .15s linear}
+@media (prefers-reduced-motion:reduce){.dial{transition:none}}
+.ok-q{color:var(--ok)!important}
+video{width:100%;border-radius:14px;background:#000;aspect-ratio:16/9;display:block}
+.player{position:sticky;bottom:64px;z-index:4}
+.ayah.play{background:rgba(127,214,166,.12);border-radius:10px}
+.sw{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.sw input{width:24px;height:24px;accent-color:var(--gold)}
+.eng{font-size:12px;border-radius:20px;padding:2px 10px;background:rgba(127,214,166,.15);color:var(--ok)}
+.prog{height:4px;background:rgba(255,255,255,.1);border-radius:4px;overflow:hidden}.prog i{display:block;height:100%;background:var(--gold);width:0}
+
+[hidden]{display:none!important}

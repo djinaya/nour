@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nour — Coran & Prière</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Figtree:wght@400;600;700&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<svg id="sky" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs>
+<linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#071a1c"/><stop offset=".55" stop-color="#0f3a37"/><stop offset=".8" stop-color="#2c5a4a"/><stop offset="1" stop-color="#3b5d45"/></linearGradient>
+<radialGradient id="g2" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#e5c37a" stop-opacity=".35"/><stop offset="1" stop-color="#e5c37a" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="400" height="800" fill="url(#g1)"/>
+<g id="stars" fill="#f4eee0"></g>
+<circle cx="300" cy="140" r="70" fill="url(#g2)"/>
+<path d="M300 100a40 40 0 1 0 28 68a32 32 0 1 1 -28 -68z" fill="#f2dfae"/>
+<g fill="#0b2a26" opacity=".9"><path d="M40 560h8v-70l4-10 4 10v70h40v-40a30 30 0 0 1 60 0v40h40v-70l4-10 4 10v70h8v40H40z"/><circle cx="126" cy="512" r="3" fill="#e5c37a"/></g>
+<path d="M0 600C80 560 160 590 230 570S350 540 400 560V800H0z" fill="#1c4438"/>
+<path d="M0 660C90 620 200 660 280 640S370 620 400 630V800H0z" fill="#163a30"/>
+<path d="M0 720C120 690 220 730 400 700V800H0z" fill="#0f2c25"/>
+</svg>
+
+<div class="app">
+<header>
+  <h1>Nour<small id="sub"></small></h1>
+  <button class="icon" id="setb" aria-label="Réglages"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button>
+</header>
+
+<section data-v="home">
+  <div class="card hero">
+    <div class="lbl" data-t="next"></div>
+    <div class="nm" id="hNext"></div>
+    <div class="big" id="hCount">--:--:--</div>
+    <div class="mute" id="hAt"></div>
+  </div>
+  <div class="card"><h2 id="rTitle"></h2><div class="cd" id="rCd"></div><div class="note" id="rNote"></div></div>
+  <div class="card">
+    <div class="row"><div class="grow"><h2 data-t="lastT"></h2><div id="lastR" class="mute"></div></div><button class="pri" id="lastGo" data-t="go"></button></div>
+    <div class="bar"><i id="hBar" style="width:0"></i></div><div class="mute" id="hPct" style="margin-top:6px"></div>
+  </div>
+  <div class="card" id="permCard" hidden><div class="row"><div class="grow mute" id="permTxt"></div><button class="pri" id="permGo" data-t="enable"></button></div></div>
+</section>
+
+<section data-v="prayer">
+  <div class="card">
+    <div class="row"><h2 class="grow" id="pCity"></h2><button id="gps" class="ghost" data-t="gps"></button></div>
+    <div class="row"><span class="tag" id="pMeth"></span></div>
+    <div class="mute" id="pDate" style="margin-top:6px"></div>
+    <div class="times" id="pTimes" style="margin-top:10px"></div>
+  </div>
+  <div class="card">
+    <h2 data-t="qT"></h2>
+    <div class="compass"><svg viewBox="0 0 200 200" id="qSvg"></svg></div>
+    <div style="text-align:center"><b id="qDeg" style="font-size:28px"></b><div class="mute" id="qInfo"></div><div id="qState" style="margin-top:6px"></div></div>
+  </div>
+</section>
+
+<section data-v="quran">
+  <div id="qList">
+    <div class="card" style="padding:10px 12px"><input type="search" id="sq" autocomplete="off"></div>
+    <div class="card list" id="sList" style="padding:6px 12px"></div>
+  </div>
+  <div id="qRead" hidden>
+    <div class="row" style="margin-top:6px"><button id="back" class="ghost"></button><div class="grow"></div><button id="fsm" class="icon">A−</button><button id="fsp" class="icon">A+</button></div>
+    <div class="card">
+      <div class="row"><div class="grow"><div class="sn" id="rName"></div><div class="mute" id="rInfo"></div></div><button id="memAll"></button></div>
+      <div class="row" style="margin-top:8px"><button id="playS" class="pri"></button><button id="toRec"></button></div>
+      <div class="mute" style="margin-top:6px" data-t="tapHint"></div>
+      <div id="basm" class="basm">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>
+      <div id="ayahs"></div>
+    </div>
+  </div>
+  <div class="card player" id="player" hidden>
+    <div class="row"><div class="grow"><b id="plT"></b><div class="mute" id="plR"></div></div>
+      <button class="icon" id="plPrev">⏮</button><button class="icon pri" id="plTog">⏸</button><button class="icon" id="plNext">⏭</button><button class="icon" id="plX">✕</button></div>
+    <div class="row" style="margin-top:6px"><label style="margin:0" data-t="repeat"></label><select id="plRep" style="width:auto"><option>1</option><option>2</option><option>3</option><option>5</option><option>10</option></select></div>
+  </div>
+</section>
+
+<section data-v="hifz">
+  <div class="card">
+    <div class="row"><h2 class="grow" data-t="recT"></h2><span class="eng" id="eng"></span></div>
+    <div class="row"><select id="recS" class="grow" style="flex:2"></select><input type="number" id="recA" min="1" value="1" style="width:90px;flex:none"></div>
+    <div class="row" style="margin-top:8px"><span class="tag" id="recPos"></span><span class="tag" id="recScore"></span><div class="grow"></div><label class="mute" style="margin:0"><input type="checkbox" id="recHide" checked> <span data-t="hide"></span></label></div>
+    <div class="qt" id="recText" style="margin:14px 0;min-height:120px"></div>
+    <button class="mic" id="mic"></button>
+    <div class="prog" id="mProg" hidden style="margin-top:10px"><i></i></div>
+    <div class="mute" id="partial" style="text-align:center;min-height:24px;direction:rtl;margin-top:6px"></div>
+    <div class="row" style="margin-top:8px"><button id="hint" class="grow" data-t="hint"></button><button id="listen" class="grow" data-t="listen"></button><button id="showA" class="grow" data-t="showA"></button><button id="nextA" class="grow" data-t="nextA"></button></div>
+    <div class="note" data-t="recNote"></div>
+  </div>
+  <div class="card">
+    <h2 data-t="progT"></h2>
+    <div class="bar"><i id="pBar" style="width:0"></i></div>
+    <div class="mute" id="pPct" style="margin:6px 0 10px"></div>
+    <div id="revL"></div><div class="list" id="progL"></div>
+  </div>
+</section>
+
+<section data-v="adhkar">
+  <div class="card"><div class="seg" id="dSeg"></div></div>
+  <div id="dList"></div>
+  <div class="card">
+    <h2 data-t="tasT"></h2>
+    <div class="chips" id="tasChips"></div>
+    <button class="tasb" id="tasB">0</button>
+    <div class="row" style="justify-content:center"><select id="tasGoal" style="width:auto"><option>33</option><option>99</option><option>100</option><option>1000</option></select><button id="tasR" data-t="tasR"></button></div>
+    <div class="mute" style="text-align:center;margin-top:6px" id="tasInfo"></div>
+  </div>
+</section>
+
+<section data-v="live">
+  <div class="card">
+    <div class="seg" id="lvSeg"></div>
+    <video id="vid" playsinline controls style="margin-top:12px"></video>
+    <div class="row" style="margin-top:10px"><div class="grow"><b id="lvN"></b><div class="mute" id="lvD"></div></div><span class="tag">● LIVE</span></div>
+    <div class="mute" id="lvErr" style="margin-top:6px"></div>
+    <a class="btn" id="lvYt" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;line-height:28px;margin-top:10px" data-t="openYt"></a>
+  </div>
+</section>
+</div>
+
+<nav class="tabs"><div id="tabs"></div></nav>
+
+<dialog id="setD">
+  <h2 style="margin-top:0" data-t="sT"></h2>
+  <label data-t="sLang"></label><div class="seg" id="sLang"></div>
+  <label data-t="sCity"></label>
+  <div class="row"><select id="sCity" class="grow"></select><button id="sGps" data-t="gps"></button></div>
+  <div id="manual" class="row" hidden><div class="grow"><label>Lat</label><input type="number" id="sLat" step="0.0001"></div><div class="grow"><label>Lon</label><input type="number" id="sLon" step="0.0001"></div></div>
+  <label data-t="sMeth"></label><select id="sMeth"></select>
+  <div id="cus" class="row" hidden><div class="grow"><label>Fajr °</label><input type="number" id="sCf" step="0.1"></div><div class="grow"><label>Isha °</label><input type="number" id="sCi" step="0.1"></div></div>
+  <label data-t="sAsr"></label><select id="sAsr"><option value="1">Shafi'i / Maliki / Hanbali</option><option value="2">Hanafi</option></select>
+  <label data-t="sHl"></label><select id="sHl"><option value="auto">Auto</option><option value="MiddleOfTheNight">1/2</option><option value="SeventhOfTheNight">1/7</option><option value="TwilightAngle">Angle</option></select>
+  <label data-t="sAdj"></label><div class="row" id="sAdj"></div>
+  <h2 style="margin:18px 0 4px" data-t="sAdhan"></h2>
+  <div id="sNotif"></div>
+  <label data-t="sVoice"></label><div class="row"><select id="sVoice" class="grow"></select><button id="sTest" data-t="test"></button></div>
+  <h2 style="margin:18px 0 4px" data-t="quran"></h2>
+  <label data-t="sTr"></label><select id="sTr"><option value="fr">Français (Hamidullah)</option><option value="en">English (Saheeh Intl.)</option><option value="none">—</option></select>
+  <label data-t="sRec"></label><select id="sRec"></select>
+  <div class="row" style="margin-top:16px;justify-content:flex-end"><button id="sClose" class="pri" data-t="close"></button></div>
+</dialog>
+<audio id="aud" preload="none"></audio>
+<audio id="adh" preload="none"></audio>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
