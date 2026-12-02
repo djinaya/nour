@@ -134,3 +134,5 @@ video{width:100%;border-radius:14px;background:#000;aspect-ratio:16/9;display:bl
 .rec .w.h span{color:transparent}
 
 #tjB.on{background:var(--gold);color:#1d1606}
+
+#revW{background:var(--gold);color:#1d1606;font-weight:700;border-color:var(--gold);font-size:13px}

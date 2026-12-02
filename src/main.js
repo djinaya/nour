@@ -15,7 +15,7 @@ import Hls from 'hls.js';
 import { META } from './meta.js';
 import { L, PAR, RECITERS, CITIES } from './i18n.js';
 import { METH, dayTimes as calc, qibla } from './prayer.js';
-import { aiAvailable, loadAI, AISession, SysSession, norm, same, align } from './asr.js';
+import { norm } from './text.js';
 import { DK } from './adhkar.js';
 import { WALL } from './wallpapers.js';
 
@@ -56,7 +56,6 @@ function route() {
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
   if (VIEW === 'live' && v !== 'live') stopLive();
   if (VIEW === 'prayer' && v !== 'prayer') stopCompass();
-  if (VIEW === 'hifz' && v !== 'hifz' && REC.on) stopMic();
   VIEW = v;
   document.querySelectorAll('section[data-v]').forEach(s => s.classList.toggle('on', s.dataset.v === v));
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
@@ -74,7 +73,7 @@ function applyLang() {
   $('#tabs').innerHTML = VIEWS.map(v => `<a href="#${v}" data-v="${v}"><svg viewBox="0 0 24 24">${IC[v]}</svg>${esc(t(v))}</a>`).join('');
   document.querySelectorAll('[data-t]').forEach(e => e.textContent = t(e.dataset.t));
   $('#back').textContent = t('back'); $('#memAll').textContent = t('memAll'); $('#toRec').textContent = t('toRec'); $('#playS').textContent = t('play');
-  $('#sq').placeholder = t('search'); $('#mic').textContent = REC.on ? t('stop') : t('mic');
+  $('#sq').placeholder = t('search');
   $('#dSeg').innerHTML = t('seg').map((s, i) => `<button data-i="${i}" class="${i === DSEG ? 'on' : ''}">${esc(s)}</button>`).join('');
   $('#lvSeg').innerHTML = t('lv').map((s, i) => `<button data-lv="${i}" class="${i === LV ? 'on' : ''}">${esc(s)}</button>`).join('');
   fillRecSel(); renderPrayer(); tick(); renderHome(); route();
@@ -226,7 +225,7 @@ AUD.addEventListener('ended', () => {
 AUD.addEventListener('error', () => { if (PL.on) alertMsg('Audio : ' + (navigator.onLine ? 'erreur de chargement' : 'pas de connexion internet')); });
 
 /* ---------- Récitation (hifz) en direct ---------- */
-const REC = { s: 0, a0: 1, W: [], st: [], heard: [], pos: 0, seg: { id: -1, pos: 0 }, on: false, sess: null, eng: null, t0: 0 };
+const REC = { s: 0, a0: 1, W: [], st: [], pos: 0, t0: 0 };
 let TJ = null; const tjLoad = async () => { if (TJ === null) { try { TJ = await getJ('./data/tajweed.json'); } catch { TJ = false; } } return TJ; };
 const TJR = { madda_normal: ['Madd naturel (2)', 'Natural madd (2)', 'مد طبيعي (2)'], madda_permissible: ['Madd permis (2-4-6)', 'Permissible madd (2-4-6)', 'مد جائز (2-4-6)'], madda_obligatory: ['Madd obligatoire (4-5)', 'Obligatory madd (4-5)', 'مد واجب (4-5)'], madda_necessary: ['Madd nécessaire (6)', 'Necessary madd (6)', 'مد لازم (6)'],
   ghunnah: ['Ghunna', 'Ghunnah', 'غنة'], ikhafa: ['Ikhfa', 'Ikhfa', 'إخفاء'], ikhafa_shafawi: ['Ikhfa chafawi', 'Ikhfa shafawi', 'إخفاء شفوي'], iqlab: ['Iqlab', 'Iqlab', 'إقلاب'], idgham_ghunnah: ['Idgham avec ghunna', 'Idgham with ghunnah', 'إدغام بغنة'], idgham_wo_ghunnah: ['Idgham sans ghunna', 'Idgham without ghunnah', 'إدغام بلا غنة'], idgham_shafawi: ['Idgham chafawi', 'Idgham shafawi', 'إدغام شفوي'], qalaqah: ['Qalqala', 'Qalqalah', 'قلقلة'], ham_wasl: ['Lettres non prononcées', 'Silent letters', 'حروف لا تُنطق'] };
@@ -242,9 +241,9 @@ async function setRec(s, a) {
   await quran(); if (S.tj) await tjLoad();
   s = Math.min(114, Math.max(1, s)); a = Math.min(META[s - 1][4], Math.max(1, a || 1));
   const W = []; for (let v = a; v <= META[s - 1][4]; v++) QAR[s - 1][v - 1].split(/\s+/).filter(w => norm(w)).forEach((w, i) => W.push({ w, a: v, i }));
-  Object.assign(REC, { s, a0: a, W, st: W.map(() => ''), heard: [], pos: 0, seg: { id: -1, pos: 0 } });
+  Object.assign(REC, { s, a0: a, W, st: W.map(() => ''), pos: 0, t0: 0 });
   $('#recS').value = s; $('#recA').value = a; $('#recA').max = META[s - 1][4];
-  $('#recText').innerHTML = W.map((x, k) => `<span class="w" id="rw${k}">${wordHTML(s, x.a, x.i, x.w)}</span>${(k === W.length - 1 || W[k + 1].a !== x.a) ? ` <span class="am">${x.a}</span>` : ''}`).join(' ');
+  $('#recText').innerHTML = W.map((x, k) => `<span class="w" id="rw${k}" data-rw="${k}">${wordHTML(s, x.a, x.i, x.w)}</span>${(k === W.length - 1 || W[k + 1].a !== x.a) ? ` <span class="am">${x.a}</span>` : ''}`).join(' ');
   $('#recText').scrollTop = 0; paintAll();
 }
 function cls(k) { const st = REC.st[k]; if (st) return st; if (k === REC.pos) return 'cur' + ($('#recHide').checked ? ' h' : ''); return $('#recHide').checked ? 'h' : 'pend'; }
@@ -257,71 +256,33 @@ function stats() {
 }
 function follow() { const el = document.getElementById('rw' + Math.min(REC.pos, REC.W.length - 1)), box = $('#recText'); if (!el) return;
   const top = el.offsetTop - box.offsetTop; if (top > box.scrollTop + box.clientHeight * .6 || top < box.scrollTop) box.scrollTop = Math.max(0, top - box.clientHeight * .3); }
-// résultat de l'IA : on réaligne toute la phrase en cours depuis son début
-function onHeard(text, final, id) {
-  if (!REC.W.length) return;
-  if (id !== REC.seg.id) REC.seg = { id, pos: REC.pos };
-  const T = text.split(/\s+/).filter(w => norm(w)); if (!T.length) return;
-  const p0 = REC.seg.pos, E = REC.W.slice(p0, p0 + T.length + 10).map(x => x.w);
-  const { ops, used } = align(T, E, final);
-  if (!used && !final) return;
-  const before = REC.st.slice(p0, REC.pos);
-  for (let k = p0; k < Math.max(REC.pos, p0 + used); k++) REC.st[k] = REC.st[k] === 'hint' ? 'hint' : '';
-  let newErr = false;
-  for (const o of ops) { const k = p0 + o.e; if (REC.st[k] === 'hint') continue; REC.st[k] = o.t; if (o.t === 'wrong') REC.heard[k] = o.h;
-    if (final && (o.t === 'wrong' || o.t === 'skip') && before[o.e] !== o.t) newErr = true; }
-  const old = REC.pos; REC.pos = p0 + used;
-  for (let k = p0; k < Math.max(old, REC.pos) + 1; k++) paint(k); stats(); follow();
-  if (final) REC.seg = { id: -2, pos: REC.pos };
-  if (newErr) vib('heavy');
-  if (REC.pos >= REC.W.length && final) finish();
+// révélation mot par mot (auto-évaluation)
+function reveal(upto) {
+  if (!REC.t0) REC.t0 = Date.now();
+  upto = Math.min(upto, REC.W.length);
+  for (let k = REC.pos; k < upto; k++) { REC.st[k] = 'ok'; paint(k); }
+  REC.pos = Math.max(REC.pos, upto); paint(REC.pos); stats(); follow();
+  if (REC.pos >= REC.W.length) setTimeout(recap, 400);
 }
-function hintWord() { if (REC.pos >= REC.W.length) return; REC.st[REC.pos] = 'hint'; REC.pos++; REC.seg = { id: -2, pos: REC.pos }; paint(REC.pos - 1); paint(REC.pos); stats(); follow(); }
-async function pickEngine() {
-  if (REC.eng) return REC.eng;
-  if (await aiAvailable()) REC.eng = 'ai'; else if (await SysSession.available()) REC.eng = 'sys'; else REC.eng = 'none';
-  $('#eng').textContent = t(REC.eng === 'ai' ? 'engAI' : REC.eng === 'sys' ? 'engSys' : 'engNone'); return REC.eng;
-}
-async function stopMic() { REC.on = false; $('#mic').classList.remove('on'); $('#mic').textContent = t('mic'); $('#recStat').textContent = ''; $('#mProg').hidden = true; try { await REC.sess.stop(); } catch {} REC.sess = null; KeepAwake.allowSleep().catch(() => {}); }
-async function micToggle() {
-  if (REC.on) { await stopMic(); if (REC.st.some(x => x)) recap(); return; }
-  const eng = await pickEngine(); if (eng === 'none') { $('#partial').textContent = t('engNone'); return; }
-  if (REC.pos >= REC.W.length || REC.st.some(x => x)) await setRec(REC.s, REC.a0);
-  try {
-    if (eng === 'ai') {
-      $('#recStat').textContent = t('loadAI'); $('#mProg').hidden = false;
-      await loadAI(p => { $('#mProg i').style.width = (p * 100) + '%'; });
-      REC.sess = new AISession((txt, fin, id) => { $('#partial').textContent = txt; onHeard(txt, fin, id); }, st => {
-        if (st.err) { $('#recStat').textContent = '⚠️ ' + st.err; return; }
-        if (st.level != null) { $('#mProg').hidden = false; $('#mProg i').style.width = Math.round(st.level * 100) + '%'; }
-        $('#recStat').textContent = st.state === 'busy' ? t('stBusy') : st.state === 'speak' ? t('stSpeak') : t('stListen');
-      });
-    } else REC.sess = new SysSession((txt, f, id) => { $('#partial').textContent = txt; onHeard(txt, true, id); }, (p, f, id) => { $('#partial').textContent = p; onHeard(p, false, id); });
-    await REC.sess.start(); REC.on = true; REC.t0 = Date.now(); $('#mic').classList.add('on'); $('#mic').textContent = t('stop'); KeepAwake.keepAwake().catch(() => {}); paint(REC.pos);
-  } catch (e) {
-    console.warn(e); $('#mProg').hidden = true;
-    if (eng === 'ai' && await SysSession.available()) { REC.eng = 'sys'; $('#eng').textContent = t('engSys'); return micToggle(); }
-    $('#recStat').textContent = t('engNone');
-  }
-}
-window.__nour = { onHeard: (a, b, c) => onHeard(a, b, c), recap: () => recap() };
-async function finish() { if (REC.on) await stopMic(); recap(); }
+function nextVerse() { const a = REC.W[REC.pos] && REC.W[REC.pos].a; if (a == null) return; let k = REC.pos; while (k < REC.W.length && REC.W[k].a === a) k++; reveal(k); }
+function markWrong(k) { if (k == null || k < 0 || k >= REC.pos) return; REC.st[k] = REC.st[k] === 'wrong' ? 'ok' : 'wrong'; paint(k); stats(); if (REC.st[k] === 'wrong') vib('heavy'); }
+function finish() { if (REC.pos) recap(); }
 function recap() {
-  const n = REC.pos, ok = REC.st.slice(0, n).filter(x => x === 'ok').length, wr = REC.st.filter(x => x === 'wrong').length, sk = REC.st.filter(x => x === 'skip').length, hi = REC.st.filter(x => x === 'hint').length;
+  const n = REC.pos, ok = REC.st.slice(0, n).filter(x => x === 'ok').length, wr = REC.st.filter(x => x === 'wrong').length, sk = 0, hi = 0;
   const tot = ok + wr + sk + hi, sc = tot ? Math.round(ok / tot * 100) : 0, dur = REC.t0 ? Math.round((Date.now() - REC.t0) / 1000) : 0;
   const a1 = REC.W[REC.a0 - REC.a0] ? REC.a0 : 1, aN = REC.W[Math.max(0, n - 1)] ? REC.W[Math.max(0, n - 1)].a : a1;
   $('#rcSur').textContent = `${META[REC.s - 1][1]} · ${a1}–${aN}`; $('#rcScore').textContent = sc + ' %';
   $('#rcGrade').textContent = t('grades')[sc >= 95 ? 0 : sc >= 85 ? 1 : sc >= 70 ? 2 : 3];
-  $('#rcCd').innerHTML = [[ok, 'rcOk'], [wr, 'rcWrong'], [sk, 'rcSkip'], [`${Math.floor(dur / 60)}:${String(dur % 60).padStart(2, '0')}`, 'rcTime']].map(([v, k]) => `<div><b>${typeof v === 'number' ? num(v) : v}</b><span>${esc(t(k))}</span></div>`).join('');
-  const errs = REC.W.map((x, k) => [x, k]).filter(([x, k]) => REC.st[k] === 'wrong' || REC.st[k] === 'skip' || REC.st[k] === 'hint');
-  $('#rcList').innerHTML = errs.length ? errs.map(([x, k]) => `<div><span>${esc(t('ayahShort'))} ${x.a} · ${esc(t(REC.st[k] === 'wrong' ? 'rcWrong1' : REC.st[k] === 'skip' ? 'rcSkip1' : 'rcHint1'))}${REC.st[k] === 'wrong' && REC.heard[k] ? ` <span class="mute">(${esc(t('heard'))} <span class="ar">${esc(REC.heard[k])}</span>)</span>` : ''}</span><span class="ar ${REC.st[k] === 'wrong' ? 'bad-q' : ''}">${esc(x.w)}</span></div>`).join('') : `<p class="mute">${esc(t('rcNone'))}</p>`;
+  $('#rcCd').innerHTML = [[ok, 'rcOk'], [wr, 'rcWrong'], [n, 'rcWords'], [`${Math.floor(dur / 60)}:${String(dur % 60).padStart(2, '0')}`, 'rcTime']].map(([v, k]) => `<div><b>${typeof v === 'number' ? num(v) : v}</b><span>${esc(t(k))}</span></div>`).join('');
+  const errs = REC.W.map((x, k) => [x, k]).filter(([x, k]) => REC.st[k] === 'wrong');
+  $('#rcList').innerHTML = errs.length ? errs.map(([x, k]) => `<div><span>${esc(t('ayahShort'))} ${x.a} · ${esc(t('rcWrong1'))}</span><span class="ar bad-q">${esc(x.w)}</span></div>`).join('') : `<p class="mute">${esc(t('rcNone'))}</p>`;
   // mémorisation : versets récités sans faute
   const byA = {}; REC.W.slice(0, n).forEach((x, k) => { byA[x.a] = (byA[x.a] ?? true) && REC.st[k] === 'ok'; });
   Object.entries(byA).forEach(([a, good]) => { if (good) toggleMem(REC.s, +a, true); });
   REV[REC.s] = Date.now(); save('rev', REV);
   const H = load('hist', []); H.unshift({ s: REC.s, a1, aN, sc, d: Date.now() }); save('hist', H.slice(0, 30));
   REC.firstErr = errs.length ? errs[0][0].a : null; $('#rcFix').hidden = !errs.length;
-  renderProg(); $('#recapD').showModal(); vib('heavy');
+  renderProg(); if (!$('#recapD').open) $('#recapD').showModal(); vib('heavy');
 }
 function renderProg() { const c = memCount(); $('#pBar').style.width = (c / 6236 * 100) + '%'; $('#pPct').textContent = t('pct', { n: num(c), p: num(+(c / 6236 * 100).toFixed(1)) });
   const H = load('hist', []); $('#hist').innerHTML = H.length ? `<p class="mute" style="margin:0 0 4px">${esc(t('histT'))}</p>` + H.slice(0, 5).map(h => `<div class="sw"><span>${esc(META[h.s - 1][1])} ${h.a1}–${h.aN} <span class="mute">· ${new Intl.DateTimeFormat(loc(), { day: 'numeric', month: 'short' }).format(h.d)}</span></span><b class="${h.sc >= 85 ? 'ok-q' : h.sc < 70 ? 'bad-q' : ''}">${h.sc} %</b></div>`).join('') : '';
@@ -409,6 +370,7 @@ async function shareApp() {
 
 /* ---------- événements ---------- */
 document.addEventListener('click', async e => {
+  const rw = e.target.closest('[data-rw]'); if (rw) { const k = +rw.dataset.rw; if (k >= REC.pos) reveal(k + 1); else markWrong(k); return; }
   const pa = e.target.closest('.ayah[data-pa]'); if (pa && !e.target.closest('button')) { playAyah(RS, +pa.dataset.pa, true); return; }
   const b = e.target.closest('button,.it'); if (!b) return;
   if (b.matches('.it[data-s]')) { openSurah(+b.dataset.s); return; }
@@ -437,8 +399,10 @@ document.addEventListener('click', async e => {
     case 'plX': AUD.pause(); PL.on = false; $('#player').hidden = true; document.querySelectorAll('.ayah.play').forEach(x => x.classList.remove('play')); KeepAwake.allowSleep().catch(() => {}); break;
     case 'tjB': S.tj = !S.tj; save('set', S); $('#recTj').checked = S.tj; openSurah(RS, LAST && LAST.s === RS ? LAST.a : 1); break;
     case 'toRec': location.hash = 'hifz'; setRec(RS, 1); break;
-    case 'mic': micToggle(); break;
-    case 'hint': hintWord(); break;
+    case 'revW': reveal(REC.pos + 1); break;
+    case 'revV': nextVerse(); break;
+    case 'errB': markWrong(REC.pos - 1); break;
+    case 'endB': finish(); break;
     case 'listen': { const w = REC.W[Math.min(REC.pos, REC.W.length - 1)]; if (w) playAyah(REC.s, w.a, true); break; }
     case 'rcClose': $('#recapD').close(); break;
     case 'rcRetry': $('#recapD').close(); setRec(REC.s, REC.a0); break;
@@ -453,13 +417,12 @@ $('#sq').addEventListener('input', renderList);
 $('#sMeth').addEventListener('change', e => $('#cus').hidden = e.target.value !== 'CUS');
 $('#recS').addEventListener('change', e => setRec(+e.target.value, 1)); $('#recA').addEventListener('change', e => setRec(REC.s, +e.target.value));
 $('#recHide').addEventListener('change', () => { S.hide = $('#recHide').checked; save('set', S); paintAll(); });
-$('#recTj').addEventListener('change', async () => { S.tj = $('#recTj').checked; save('set', S); $('#tjLegend').hidden = !S.tj; if (S.tj) { await tjLoad(); tjLegend(); } if (REC.s) { const st = REC.st.slice(), p = REC.pos, h = REC.heard; await setRec(REC.s, REC.a0); REC.st = st; REC.pos = p; REC.heard = h; paintAll(); } });
+$('#recTj').addEventListener('change', async () => { S.tj = $('#recTj').checked; save('set', S); $('#tjLegend').hidden = !S.tj; if (S.tj) { await tjLoad(); tjLegend(); } if (REC.s) { const st = REC.st.slice(), p = REC.pos, t0 = REC.t0; await setRec(REC.s, REC.a0); REC.st = st; REC.pos = p; REC.t0 = t0; paintAll(); } });
 addEventListener('hashchange', route);
 /* touche retour d'Android : fermer, revenir, puis réduire l'app */
 App.addListener('backButton', () => {
   const d = [...document.querySelectorAll('dialog[open]')]; if (d.length) { d[d.length - 1].close(); return; }
   if (VIEW === 'quran' && !$('#qRead').hidden) { $('#qRead').hidden = true; $('#qList').hidden = false; renderList(); return; }
-  if (VIEW === 'hifz' && REC.on) { stopMic(); return; }
   if (VIEW !== 'home') { location.hash = 'home'; return; }
   App.minimizeApp().catch(() => {});
 }).catch(() => {});
@@ -479,5 +442,4 @@ setWall(S.wall);
     if (first) { save('init', true); await LocalNotifications.requestPermissions().catch(() => null); await useGps(); }
     await checkPerm(); scheduleAdhan();
   }
-  pickEngine();
 })();

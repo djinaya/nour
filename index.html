@@ -70,7 +70,7 @@
 
 <section data-v="hifz">
   <div class="card">
-    <div class="row"><h2 class="grow" data-t="recT"></h2><span class="eng" id="eng"></span></div>
+    <div class="row"><h2 class="grow" data-t="recT"></h2></div>
     <div class="row"><select id="recS" class="grow" style="flex:2"></select><input type="number" id="recA" min="1" value="1" style="width:84px;flex:none" aria-label="verset"></div>
     <div class="row" style="margin-top:8px;gap:14px">
       <label class="mute" style="margin:0"><input type="checkbox" id="recHide"> <span data-t="hide"></span></label>
@@ -78,16 +78,15 @@
     </div>
   </div>
   <div class="card recbox">
-    <div class="row recbar"><span class="tag" id="recPos"></span><span class="tag ok-q" id="recOk">0</span><span class="tag bad-q" id="recBad">0</span><div class="grow"></div><span class="mute" id="recStat"></span></div>
-    <div class="prog" id="mProg" hidden><i></i></div>
+    <div class="row recbar"><span class="tag" id="recPos"></span><span class="tag ok-q" id="recOk">0</span><span class="tag bad-q" id="recBad">0</span></div>
     <div class="qt rec" id="recText"></div>
-    <div class="mute" id="partial" style="direction:rtl;min-height:22px;margin-top:6px;font-size:14px"></div>
   </div>
   <div class="recdock">
-    <button id="hint" data-t="hint"></button>
-    <button class="mic" id="mic"></button>
-    <button id="listen" data-t="listen"></button>
+    <button id="errB" data-t="errB"></button>
+    <button class="mic" id="revW" data-t="revW"></button>
+    <button id="revV" data-t="revV"></button>
   </div>
+  <div class="row" style="justify-content:center;gap:10px;margin-bottom:8px"><button id="listen" data-t="listen"></button><button id="endB" class="pri" data-t="endB"></button></div>
   <div class="card" id="tjLegend" hidden></div>
   <div class="card">
     <h2 data-t="progT"></h2>
