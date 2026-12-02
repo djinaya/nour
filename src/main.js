@@ -11,7 +11,6 @@ import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { Share } from '@capacitor/share';
 import { App } from '@capacitor/app';
 import { KeepAwake } from '@capacitor-community/keep-awake';
-import Hls from 'hls.js';
 import { META } from './meta.js';
 import { L, PAR, RECITERS, CITIES } from './i18n.js';
 import { METH, dayTimes as calc, qibla } from './prayer.js';
@@ -54,7 +53,6 @@ const VIEWS = Object.keys(IC);
 let VIEW = 'home';
 function route() {
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
-  if (VIEW === 'live' && v !== 'live') stopLive();
   if (VIEW === 'prayer' && v !== 'prayer') stopCompass();
   VIEW = v;
   document.querySelectorAll('section[data-v]').forEach(s => s.classList.toggle('on', s.dataset.v === v));
@@ -63,7 +61,7 @@ function route() {
   if (v === 'prayer') { renderPrayer(); startCompass(); }
   if (v === 'hifz') { renderProg(); if (!REC.s) setRec(LAST ? LAST.s : 1, 1); $('#tjLegend').hidden = !S.tj; if (S.tj) tjLegend(); }
   if (v === 'adhkar') renderDhikr();
-  if (v === 'live') playLive(LV);
+  if (v === 'live') renderLive();
   scrollTo(0, 0);
 }
 
@@ -75,7 +73,6 @@ function applyLang() {
   $('#back').textContent = t('back'); $('#memAll').textContent = t('memAll'); $('#toRec').textContent = t('toRec'); $('#playS').textContent = t('play');
   $('#sq').placeholder = t('search');
   $('#dSeg').innerHTML = t('seg').map((s, i) => `<button data-i="${i}" class="${i === DSEG ? 'on' : ''}">${esc(s)}</button>`).join('');
-  $('#lvSeg').innerHTML = t('lv').map((s, i) => `<button data-lv="${i}" class="${i === LV ? 'on' : ''}">${esc(s)}</button>`).join('');
   fillRecSel(); renderPrayer(); tick(); renderHome(); route();
 }
 
@@ -300,23 +297,16 @@ const TOPT = ['سُبْحَانَ اللَّهِ', 'الْحَمْدُ لِلَ�
 function drawTas() { $('#tasChips').innerHTML = TOPT.map((x, i) => `<button class="${i === TI ? 'on' : ''}" data-ti="${i}" style="font-family:'Noto Naskh Arabic'">${x}</button>`).join(''); $('#tasB').textContent = num(TC);
   const d = new Date().toDateString(); if (TAS.d !== d) TAS = { d, n: 0 }; $('#tasInfo').textContent = t('tasInfo', { n: num(TAS.n) }); }
 
-/* ---------- Direct ---------- */
+/* ---------- Direct (ouvre les chaînes officielles dans YouTube) ---------- */
+const yt = q => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q) + '&sp=EgJAAQ%253D%253D';
 const LIVE = [
-  { src: ['https://cdn-globecast.akamaized.net/live/eds/saudi_quran/hls_roku/index.m3u8', 'http://m.live.net.sa:1935/live/quran/playlist.m3u8'], yt: 'https://www.youtube.com/@SaudiQuranTv/live' },
-  { src: ['https://cdn-globecast.akamaized.net/live/eds/saudi_sunnah/hls_roku/index.m3u8', 'http://m.live.net.sa:1935/live/sunnah/playlist.m3u8'], yt: 'https://www.youtube.com/@SaudiSunnahTv/live' },
-  { src: ['https://live.kwikmotion.com/sbrksaquranradiolive/srpksaquranradio/playlist.m3u8'], yt: 'https://www.youtube.com/results?search_query=%D8%A5%D8%B0%D8%A7%D8%B9%D8%A9+%D8%A7%D9%84%D9%82%D8%B1%D8%A2%D9%86+%D8%A7%D9%84%D9%83%D8%B1%D9%8A%D9%85+%D9%85%D8%A8%D8%A7%D8%B4%D8%B1' }];
-let LV = 0, hls = null;
-function playLive(i, k = 0) {
-  LV = i; const V = $('#vid'), L0 = LIVE[i]; stopLive(true);
-  document.querySelectorAll('#lvSeg button').forEach((b, j) => b.classList.toggle('on', j === i));
-  $('#lvN').textContent = t('lv')[i]; $('#lvD').textContent = t('lvD')[i]; $('#lvYt').href = L0.yt; $('#lvErr').textContent = k ? t('lvErr') : '';
-  const url = L0.src[k]; if (!url) { $('#lvErr').textContent = t('lvFail'); return; }
-  const fail = () => { if (LV === i && VIEW === 'live') playLive(i, k + 1); };
-  if (Hls.isSupported()) { hls = new Hls({ lowLatencyMode: false }); hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) fail(); }); hls.loadSource(url); hls.attachMedia(V); hls.on(Hls.Events.MANIFEST_PARSED, () => V.play().catch(() => {})); }
-  else if (V.canPlayType('application/vnd.apple.mpegurl')) { V.src = url; V.onerror = fail; V.play().catch(() => {}); }
+  { url: yt('قناة القرآن الكريم بث مباشر مكة'), art: '<rect width="320" height="150" fill="#0f2c25"/><circle cx="262" cy="36" r="13" fill="#f2dfae"/><path d="M0 118h320v32H0z" fill="#e8e1cf" opacity=".25"/><g fill="#e8e1cf" opacity=".55"><rect x="22" y="60" width="8" height="58"/><rect x="290" y="60" width="8" height="58"/><path d="M18 60h16l-8-14zM286 60h16l-8-14z"/></g><rect x="128" y="52" width="64" height="66" fill="#0a0a0a"/><rect x="128" y="65" width="64" height="7" fill="#d4af37"/>' },
+  { url: yt('قناة السنة النبوية بث مباشر المدينة'), art: '<rect width="320" height="150" fill="#10302c"/><path d="M0 120h320v30H0z" fill="#e8e1cf" opacity=".2"/><path d="M120 120V88h80v32z" fill="#e8e1cf" opacity=".5"/><path d="M134 88a26 26 0 0 1 52 0z" fill="#2f8f5b"/><rect x="158" y="52" width="4" height="12" fill="#d4af37"/><g fill="#e8e1cf" opacity=".6"><rect x="60" y="46" width="10" height="74"/><path d="M56 46h18l-9-20z"/><rect x="250" y="46" width="10" height="74"/><path d="M246 46h18l-9-20z"/></g>' },
+  { url: yt('إذاعة القرآن الكريم السعودية بث مباشر'), art: '<rect width="320" height="150" fill="#1a1f3a"/><g fill="none" stroke="#e5c37a" stroke-width="3" opacity=".8"><path d="M140 75a20 20 0 0 1 40 0"/><path d="M125 75a35 35 0 0 1 70 0"/><path d="M110 75a50 50 0 0 1 100 0"/></g><rect x="152" y="75" width="16" height="50" rx="4" fill="#e5c37a"/>' }];
+function renderLive() {
+  $('#lvList').innerHTML = LIVE.map((l, i) => `<div class="card"><a class="live" href="${l.url}" target="_blank" rel="noopener"><svg viewBox="0 0 320 150" style="width:100%;border-radius:14px;display:block">${l.art}</svg>
+    <div class="row" style="margin-top:10px"><div class="grow"><b>${esc(t('lv')[i])}</b><div class="mute">${esc(t('lvD')[i])}</div></div><span class="tag">▶ YouTube</span></div></a></div>`).join('');
 }
-function stopLive(keep) { const V = $('#vid'); if (hls) { hls.destroy(); hls = null; } if (!keep) { V.pause(); V.removeAttribute('src'); V.load(); } }
-
 /* ---------- Réglages ---------- */
 function openSet() {
   $('#sLang').innerHTML = [['fr', 'Français'], ['ar', 'العربية'], ['en', 'English']].map(([k, n]) => `<button data-l="${k}" class="${S.lang === k ? 'on' : ''}">${n}</button>`).join('');
@@ -378,7 +368,6 @@ document.addEventListener('click', async e => {
   if (b.dataset.wall) { S.wall = b.dataset.wall; save('set', S); setWall(S.wall); document.querySelectorAll('#sWall button').forEach(x => x.classList.toggle('on', x === b)); return; }
   if (b.dataset.l) { S.lang = b.dataset.l; document.querySelectorAll('#sLang button').forEach(x => x.classList.toggle('on', x === b)); return; }
   if (b.dataset.rs) { setRec(+b.dataset.rs, 1); scrollTo(0, 0); return; }
-  if (b.dataset.lv !== undefined) { playLive(+b.dataset.lv); return; }
   if (b.dataset.dk) { const k = b.dataset.dk, n = +b.dataset.n; DC[k] = Math.min(n, (DC[k] || 0) + 1); save('dc', DC); b.textContent = num(DC[k]) + ' / ' + num(n); b.classList.toggle('done', DC[k] >= n); vib(DC[k] >= n ? 'heavy' : 'light'); return; }
   if (b.dataset.i !== undefined && b.closest('#dSeg')) { DSEG = +b.dataset.i; renderDhikr(); return; }
   if (b.dataset.ti !== undefined) { TI = +b.dataset.ti; TC = 0; drawTas(); return; }
