@@ -10,6 +10,7 @@ import { Geolocation } from '@capacitor/geolocation';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { Share } from '@capacitor/share';
 import { App } from '@capacitor/app';
+import { Preferences } from '@capacitor/preferences';
 import { KeepAwake } from '@capacitor-community/keep-awake';
 import { META } from './meta.js';
 import { L, PAR, RECITERS, CITIES } from './i18n.js';
@@ -165,7 +166,18 @@ async function askPerm() {
   else await LocalNotifications.requestPermissions().catch(() => null);
   await checkPerm(); scheduleAdhan();
 }
+/* données pour les widgets de l'écran d'accueil (lues par le code Android) */
+async function updateWidget() {
+  if (!NATIVE) return;
+  try {
+    const items = [];
+    for (let d = 0; d < 4; d++) { const day = new Date(); day.setDate(day.getDate() + d); const key = day.toDateString();
+      dayTimes(day).forEach((at, i) => items.push({ i, t: at.getTime(), d: key })); }
+    await Preferences.set({ key: 'nour_widget', value: JSON.stringify({ names: t('P'), label: t('next'), place: S.place, items }) });
+  } catch (e) { console.warn('widget', e); }
+}
 async function scheduleAdhan() {
+  updateWidget();
   if (!NATIVE) return;
   try {
     const perm = await LocalNotifications.checkPermissions(); if (perm.display !== 'granted') return;

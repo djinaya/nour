@@ -1,11 +1,32 @@
 // Ajoute les permissions, le son des adhans et l'icône de notification au projet Android généré
 const fs = require('fs'), path = require('path');
+const res0 = 'android/app/src/main/res';
 const man = 'android/app/src/main/AndroidManifest.xml';
 let m = fs.readFileSync(man, 'utf8');
 const perms = ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION', 'POST_NOTIFICATIONS', 'SCHEDULE_EXACT_ALARM', 'RECEIVE_BOOT_COMPLETED', 'WAKE_LOCK', 'VIBRATE'];
 const add = perms.filter(p => !m.includes(`android.permission.${p}"`)).map(p => `    <uses-permission android:name="android.permission.${p}" />`).join('\n');
 m = m.replace('</manifest>', `${add}\n    <uses-feature android:name="android.hardware.location.gps" android:required="false" />\n</manifest>`);
+// widgets de l'écran d'accueil
+const rcv = `
+        <receiver android:name=".PrayerWidget" android:exported="true" android:label="Nour · Prochaine prière">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /><action android:name="android.intent.action.TIME_SET" /><action android:name="android.intent.action.TIMEZONE_CHANGED" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_small_info" />
+        </receiver>
+        <receiver android:name=".PrayerWidgetLarge" android:exported="true" android:label="Nour · Horaires du jour">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /><action android:name="android.intent.action.TIME_SET" /><action android:name="android.intent.action.TIMEZONE_CHANGED" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_large_info" />
+        </receiver>
+        <receiver android:name=".WidgetTick" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter>
+        </receiver>
+    </application>`;
+if (!m.includes('.PrayerWidget"')) m = m.replace('</application>', rcv);
 fs.writeFileSync(man, m);
+// code Java et ressources des widgets
+const jdir = 'android/app/src/main/java/app/nour/coran';
+fs.mkdirSync(jdir, { recursive: true });
+for (const f of fs.readdirSync('android-extra/java')) fs.copyFileSync(path.join('android-extra/java', f), path.join(jdir, f));
+for (const d of fs.readdirSync('android-extra/res')) { fs.mkdirSync(path.join(res0, d), { recursive: true }); for (const f of fs.readdirSync(path.join('android-extra/res', d))) fs.copyFileSync(path.join('android-extra/res', d, f), path.join(res0, d, f)); }
 const res = 'android/app/src/main/res';
 fs.mkdirSync(path.join(res, 'raw'), { recursive: true });
 if (fs.existsSync('public/adhan')) for (const f of fs.readdirSync('public/adhan')) if (f.endsWith('.mp3')) fs.copyFileSync(path.join('public/adhan', f), path.join(res, 'raw', f));
