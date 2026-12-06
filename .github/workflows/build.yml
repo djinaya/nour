@@ -56,12 +56,6 @@ jobs:
           npm run build
           du -sh dist; ls -R dist | head -50
 
-      - name: Clé de signature (gardée entre les versions)
-        uses: actions/cache@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: nour-debug-keystore-v1
-
       - name: Projet Android
         run: |
           npx cap add android
@@ -71,10 +65,24 @@ jobs:
 
       - name: Compiler l'APK
         working-directory: android
+        env:
+          KS_PASS: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon -q
-          cp app/build/outputs/apk/debug/app-debug.apk ../Nour.apk
+          if [ -n "$KS" ]; then
+            # signature fixe (clé de l'utilisateur) : les mises à jour s'installent par-dessus
+            echo "$KS" | base64 -d > upload.jks
+            ./gradlew assembleRelease --no-daemon -q \
+              -Pandroid.injected.signing.store.file=$PWD/upload.jks \
+              -Pandroid.injected.signing.store.password="$KS_PASS" \
+              -Pandroid.injected.signing.key.alias=upload \
+              -Pandroid.injected.signing.key.password="$KS_PASS"
+            cp app/build/outputs/apk/release/app-release.apk ../Nour.apk
+            rm upload.jks
+          else
+            ./gradlew assembleDebug --no-daemon -q
+            cp app/build/outputs/apk/debug/app-debug.apk ../Nour.apk
+          fi
           ls -la ../Nour.apk
 
       - name: Version Play Store (AAB signé)
