@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
+    android:gravity="center" android:padding="32dp" android:background="#0C2622">
+    <TextView android:id="@+id/a_clock" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:textColor="#F4EEE0" android:textSize="72sp" android:textStyle="bold" />
+    <TextView android:id="@+id/a_title" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="12dp" android:textColor="#E5C37A" android:textSize="26sp" android:textStyle="bold" android:gravity="center" />
+    <TextView android:id="@+id/a_body" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="8dp" android:textColor="#B9C7BF" android:textSize="18sp" android:gravity="center" />
+    <Button android:id="@+id/a_stop" android:layout_width="match_parent" android:layout_height="64dp"
+        android:layout_marginTop="56dp" android:text="Arrêter" android:textSize="20sp" android:textAllCaps="false"
+        android:backgroundTint="#E5C37A" android:textColor="#1D1606" />
+    <Button android:id="@+id/a_snooze" android:layout_width="match_parent" android:layout_height="64dp"
+        android:layout_marginTop="14dp" android:text="Répéter" android:textSize="20sp" android:textAllCaps="false"
+        android:backgroundTint="#1F4A42" android:textColor="#F4EEE0" />
+</LinearLayout>

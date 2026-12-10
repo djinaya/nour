@@ -27,7 +27,7 @@ const save = (k, v) => { try { localStorage.setItem('nour.' + k, JSON.stringify(
 const vib = async (s = 'light') => { try { await Haptics.impact({ style: s === 'heavy' ? ImpactStyle.Heavy : ImpactStyle.Light }); } catch {} };
 
 const S = Object.assign({ lang: 'fr', city: 0, lat: 33.5731, lon: -7.5898, place: 'Casablanca', meth: 'MA', asr: 1, hl: 'auto', adj: [0, 0, 0, 0, 0, 0], tr: 'fr', fs: 26,
-  rec: 'Alafasy_128kbps', wall: 'nuit', voice: '', notif: [true, false, true, true, true, true] }, load('set', {}));
+  rec: 'Alafasy_128kbps', wall: 'nuit', riw: 'hafs', alm: { mode: [0, 0, 0, 0, 0], min: [10, 10, 10, 10, 10], snd: 'alarm_bips', snz: 5 }, voice: '', notif: [true, false, true, true, true, true] }, load('set', {}));
 const t = (k, o) => { let s = L[S.lang][k]; if (o) for (const x in o) s = s.replace('{' + x + '}', o[x]); return s; };
 const loc = () => S.lang === 'ar' ? 'ar' : S.lang;
 const num = n => new Intl.NumberFormat(loc()).format(n);
@@ -44,9 +44,11 @@ function ramadan() { const now = new Date(), c = hp(now); if (c.m === 9) return 
 /* ---------- state ---------- */
 let MEM = load('mem', {}), REV = load('rev', {}), LAST = load('last', null), TAS = load('tas', { d: '', n: 0 }), ADHANS = [], OKREC = null;
 const memCount = () => Object.values(MEM).reduce((a, v) => a + v.length, 0);
-let QAR = null; const QTR = {};
+let QAR = null, QHAFS = null; const QTR = {};
 const getJ = f => fetch(f).then(r => { if (!r.ok) throw 0; return r.json(); });
-async function quran() { if (!QAR) QAR = await getJ('./data/ar.json'); if (S.tr !== 'none' && !QTR[S.tr]) QTR[S.tr] = await getJ('./data/' + S.tr + '.json'); }
+const nV = s => (QAR && QAR[s - 1]) ? QAR[s - 1].length : nV(s);
+const WARSH = () => S.riw === 'warsh' && QAR && QAR.warsh;
+async function quran() { if (!QAR) { if (S.riw === 'warsh') { try { QAR = await getJ('./data/warsh.json'); QAR.warsh = true; } catch { QAR = null; } } if (!QAR) QAR = await getJ('./data/ar.json'); } if (S.tr !== 'none' && !QTR[S.tr]) QTR[S.tr] = await getJ('./data/' + S.tr + '.json'); }
 
 /* ---------- tabs ---------- */
 const IC = { home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', prayer: '<path d="M12 3c-3 3-5 5-5 9h10c0-4-2-6-5-9zM5 21v-9M19 21v-9M7 12v9h10v-9M10 21v-4a2 2 0 0 1 4 0v4"/>', quran: '<path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14"/>', hifz: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', adhkar: '<circle cx="12" cy="5" r="2"/><circle cx="6" cy="9" r="2"/><circle cx="18" cy="9" r="2"/><circle cx="7" cy="16" r="2"/><circle cx="17" cy="16" r="2"/><circle cx="12" cy="20" r="2"/>', live: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M10 9.5v5l4.5-2.5z"/>' };
@@ -128,7 +130,7 @@ function tick() {
   $('#rNote').textContent = t('ramNote', { d: new Intl.DateTimeFormat(loc(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(r.start) });
 }
 function renderHome() { const c = memCount(), p = c / 6236 * 100; $('#hBar').style.width = p + '%'; $('#hPct').textContent = t('pct', { n: num(c), p: num(+p.toFixed(1)) });
-  $('#lastR').textContent = LAST ? `${META[LAST.s - 1][1]} · ${t('ayah', { a: LAST.a, n: META[LAST.s - 1][4] })}` : t('lastNone'); }
+  $('#lastR').textContent = LAST ? `${META[LAST.s - 1][1]} · ${t('ayah', { a: LAST.a, n: nV(LAST.s) })}` : t('lastNone'); }
 
 /* ---------- GPS ---------- */
 async function useGps() {
@@ -176,6 +178,25 @@ async function updateWidget() {
     await Preferences.set({ key: 'nour_widget', value: JSON.stringify({ names: t('P'), label: t('next'), place: S.place, items }) });
   } catch (e) { console.warn('widget', e); }
 }
+/* ---------- réveil / rappel avant la prière ---------- */
+const PK = [0, 2, 3, 4, 5];   // index des 5 prières dans les horaires
+const ALSND = ['alarm_bips', 'alarm_progressif', 'alarm_dingdong', 'alarm_pulsation'];
+async function scheduleReveil() {
+  if (!NATIVE) return;
+  const A = S.alm, now = Date.now(), wake = [], notif = [];
+  for (let d = 0; d < 7; d++) {
+    const day = new Date(); day.setDate(day.getDate() + d); const a = dayTimes(day);
+    PK.forEach((pi, k) => { const mode = +A.mode[k]; if (!mode) return; const at = a[pi].getTime() - (+A.min[k]) * 60000; if (at <= now + 5000) return;
+      const title = t('almTitle', { p: t('P')[pi], m: A.min[k] }), body = `${t('P')[pi]} ${t('at')} ${hm(a[pi])} · ${S.place}`;
+      if (mode === 2) wake.push({ t: at, title, body }); else notif.push({ id: 300 + d * 10 + k, title, body, schedule: { at: new Date(at), allowWhileIdle: true } }); });
+  }
+  try { await Preferences.set({ key: 'nour_alarms', value: JSON.stringify({ sound: A.snd, snoozeMin: +A.snz, stop: t('almStop'), snooze: t('almSnooze', { m: A.snz }), items: wake }) }); } catch {}
+  try {
+    const ch = 'rappel_' + A.snd;
+    await LocalNotifications.createChannel({ id: ch, name: t('almNotif'), importance: 4, vibration: true, sound: A.snd + '.ogg' }).catch(() => {});
+    if (notif.length) await LocalNotifications.schedule({ notifications: notif.map(n => ({ ...n, channelId: ch, smallIcon: 'ic_stat_nour' })) });
+  } catch (e) { console.warn('rappel', e); }
+}
 async function scheduleAdhan() {
   updateWidget();
   if (!NATIVE) return;
@@ -189,6 +210,7 @@ async function scheduleAdhan() {
         list.push({ id: d * 10 + i + 1, title: `${t('P')[i]} · ${hm(at)}`, body: `${PAR[i]} — ${S.place}`, schedule: { at, allowWhileIdle: true }, channelId: ch, smallIcon: 'ic_stat_nour' }); });
     }
     if (list.length) await LocalNotifications.schedule({ notifications: list });
+    await scheduleReveil();
   } catch (e) { console.warn('schedule', e); }
 }
 
@@ -202,8 +224,8 @@ async function openSurah(s, a) {
   RS = s; $('#qList').hidden = true; $('#qRead').hidden = false; $('#ayahs').innerHTML = '<p class="mute">…</p>';
   if (location.hash !== '#quran') location.hash = 'quran';
   const m = META[s - 1]; $('#rName').textContent = m[0] + ' · ' + m[1]; $('#rInfo').textContent = `${s} · ${S.lang === 'ar' ? '' : sName(s - 1) + ' · '}${num(m[4])} ${t('verses')}`; $('#basm').hidden = s === 1 || s === 9;
-  await quran(); if (S.tj) await tjLoad(); const tr = S.tr !== 'none' ? QTR[S.tr][s - 1] : null, mem = new Set(MEM[s] || []);
-  const vt = (v, a) => { if (!S.tj || !TJ) return esc(v); let i = 0; return v.split(' ').map(w => norm(w) ? wordHTML(s, a, i++, w) : esc(w)).join(' '); };
+  await quran(); if (S.tj) await tjLoad(); const tr = S.tr !== 'none' && QTR[S.tr][s - 1].length === QAR[s - 1].length ? QTR[S.tr][s - 1] : null, mem = new Set(MEM[s] || []);
+  const vt = (v, a) => { if (!S.tj || !TJ || WARSH()) return esc(v); let i = 0; return v.split(' ').map(w => norm(w) ? wordHTML(s, a, i++, w) : esc(w)).join(' '); };
   $('#tjB').classList.toggle('on', !!S.tj);
   $('#ayahs').innerHTML = QAR[s - 1].map((v, i) => `<div class="ayah ${mem.has(i + 1) ? 'mem' : ''} ${LAST && LAST.s === s && LAST.a === i + 1 ? 'last' : ''}" id="a${i + 1}" data-pa="${i + 1}"><div class="qt">${vt(v, i + 1)}<button class="am" data-a="${i + 1}" aria-label="${i + 1}">${i + 1}</button></div>${tr ? `<div class="tr">${esc(tr[i])}</div>` : ''}</div>`).join('');
   updMemBtn(); document.documentElement.style.setProperty('--qs', S.fs + 'px');
@@ -212,7 +234,7 @@ async function openSurah(s, a) {
   if (io) io.disconnect(); io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) LAST = { s, a: +e.target.id.slice(1) }; save('last', LAST); }, { rootMargin: '-40% 0px -55% 0px' });
   document.querySelectorAll('.ayah').forEach(x => io.observe(x));
 }
-function updMemBtn() { const n = (MEM[RS] || []).length; $('#memAll').textContent = n === META[RS - 1][4] ? t('memNone') : t('memAll'); }
+function updMemBtn() { const n = (MEM[RS] || []).length; $('#memAll').textContent = n === nV(RS) ? t('memNone') : t('memAll'); }
 function toggleMem(s, a, on) { const set = new Set(MEM[s] || []); on === undefined ? (set.has(a) ? set.delete(a) : set.add(a)) : (on ? set.add(a) : set.delete(a)); MEM[s] = [...set].sort((x, y) => x - y); if (!MEM[s].length) delete MEM[s]; save('mem', MEM); renderHome(); }
 
 const AUD = $('#aud'); const PL = { s: 0, a: 0, rep: 0, on: false, single: false };
@@ -229,7 +251,7 @@ AUD.addEventListener('ended', () => {
   if (!PL.on) return;
   if (++PL.rep < +$('#plRep').value) { AUD.currentTime = 0; AUD.play().catch(() => {}); return; }
   if (PL.single) { PL.on = false; $('#plTog').textContent = '▶'; KeepAwake.allowSleep().catch(() => {}); if (PL.cb) { const c = PL.cb; PL.cb = null; c(); } return; }
-  if (PL.a < META[PL.s - 1][4]) playAyah(PL.s, PL.a + 1); else { PL.on = false; $('#plTog').textContent = '▶'; KeepAwake.allowSleep().catch(() => {}); }
+  if (PL.a < nV(PL.s)) playAyah(PL.s, PL.a + 1); else { PL.on = false; $('#plTog').textContent = '▶'; KeepAwake.allowSleep().catch(() => {}); }
 });
 AUD.addEventListener('error', () => { if (PL.on) alertMsg('Audio : ' + (navigator.onLine ? 'erreur de chargement' : 'pas de connexion internet')); });
 
@@ -242,16 +264,16 @@ const LI = () => ({ fr: 0, en: 1, ar: 2 }[S.lang]);
 function tjLegend() { $('#tjLegend').innerHTML = `<h2 style="font-size:16px">${esc(t('tajwid'))}</h2><div class="legend">` + Object.entries(TJR).map(([k, v]) => `<div><i class="tj-${k}" style="background:currentColor"></i>${esc(v[LI()])}</div>`).join('') + `</div><div class="note">${esc(t('tjNote'))}</div>`; }
 // mot (texte simple ou découpé en couleurs de tajwid)
 function wordHTML(s, a, i, w) {
-  const tw = S.tj && TJ && TJ[s - 1] && TJ[s - 1][a - 1] && TJ[s - 1][a - 1][i];
+  const tw = S.tj && !WARSH() && TJ && TJ[s - 1] && TJ[s - 1][a - 1] && TJ[s - 1][a - 1][i];
   return tw ? tw.map(([c, x]) => c ? `<span class="tj-${esc(c)}">${esc(x)}</span>` : esc(x)).join('') : esc(w);
 }
 function fillRecSel() { $('#recS').innerHTML = META.map((m, i) => `<option value="${i + 1}">${i + 1}. ${esc(m[1])} — ${esc(m[0])}</option>`).join(''); if (REC.s) $('#recS').value = REC.s; }
 async function setRec(s, a) {
   await quran(); if (S.tj) await tjLoad();
-  s = Math.min(114, Math.max(1, s)); a = Math.min(META[s - 1][4], Math.max(1, a || 1));
-  const W = []; for (let v = a; v <= META[s - 1][4]; v++) QAR[s - 1][v - 1].split(/\s+/).filter(w => norm(w)).forEach((w, i) => W.push({ w, a: v, i }));
+  s = Math.min(114, Math.max(1, s)); a = Math.min(nV(s), Math.max(1, a || 1));
+  const W = []; for (let v = a; v <= nV(s); v++) QAR[s - 1][v - 1].split(/\s+/).filter(w => norm(w)).forEach((w, i) => W.push({ w, a: v, i }));
   Object.assign(REC, { s, a0: a, W, st: W.map(() => ''), pos: 0, t0: 0 });
-  $('#recS').value = s; $('#recA').value = a; $('#recA').max = META[s - 1][4];
+  $('#recS').value = s; $('#recA').value = a; $('#recA').max = nV(s);
   $('#recText').innerHTML = W.map((x, k) => `<span class="w" id="rw${k}" data-rw="${k}">${wordHTML(s, x.a, x.i, x.w)}</span>${(k === W.length - 1 || W[k + 1].a !== x.a) ? ` <span class="am">${x.a}</span>` : ''}`).join(' ');
   $('#recText').scrollTop = 0; paintAll();
 }
@@ -261,7 +283,7 @@ function paintAll() { for (let k = 0; k < REC.W.length; k++) paint(k); stats(); 
 function stats() {
   const ok = REC.st.filter(x => x === 'ok').length, bad = REC.st.filter(x => x === 'wrong' || x === 'skip').length;
   $('#recOk').textContent = '✓ ' + num(ok); $('#recBad').textContent = '✗ ' + num(bad);
-  const w = REC.W[Math.min(REC.pos, REC.W.length - 1)]; if (w) $('#recPos').textContent = t('ayah', { a: w.a, n: META[REC.s - 1][4] });
+  const w = REC.W[Math.min(REC.pos, REC.W.length - 1)]; if (w) $('#recPos').textContent = t('ayah', { a: w.a, n: nV(REC.s) });
 }
 function follow() { const el = document.getElementById('rw' + Math.min(REC.pos, REC.W.length - 1)), box = $('#recText'); if (!el) return;
   const top = el.offsetTop - box.offsetTop; if (top > box.scrollTop + box.clientHeight * .6 || top < box.scrollTop) box.scrollTop = Math.max(0, top - box.clientHeight * .3); }
@@ -303,7 +325,8 @@ function renderProg() { const c = memCount(); $('#pBar').style.width = (c / 6236
 let DSEG = new Date().getHours() < 14 ? 0 : 1, DC = load('dc', {});
 async function renderDhikr() { const k = 'mep'[DSEG], day = new Date().toDateString(); if (DC.day !== day) DC = { day };
   document.querySelectorAll('#dSeg button').forEach((b, i) => b.classList.toggle('on', i === DSEG)); await quran();
-  $('#dList').innerHTML = DK.map((x, i) => [x, i]).filter(([x]) => x.w.includes(k)).map(([x, i]) => { const ar = x.q ? (x.q.length === 2 ? [QAR[1][254]] : QAR[x.q[0] - 1]).join(' ۝ ') : x.ar, c = DC[k + i] || 0;
+  const QH = WARSH() ? (QHAFS = QHAFS || await getJ('./data/ar.json')) : QAR;
+  $('#dList').innerHTML = DK.map((x, i) => [x, i]).filter(([x]) => x.w.includes(k)).map(([x, i]) => { const ar = x.q ? (x.q.length === 2 ? [QH[1][254]] : QH[x.q[0] - 1]).join(' ۝ ') : x.ar, c = DC[k + i] || 0;
     return `<div class="card"><div class="${x.q ? 'qt' : 'dk'}" style="${x.q ? 'font-size:22px' : ''}">${esc(ar)}</div>${S.lang !== 'ar' ? `<div class="tr">${esc(x[S.lang])}</div>` : ''}<div class="row" style="margin-top:10px;justify-content:flex-end"><button class="cnt ${c >= x.n ? 'done' : ''}" data-dk="${k + i}" data-n="${x.n}">${num(Math.min(c, x.n))} / ${num(x.n)}</button></div></div>`; }).join(''); }
 const TOPT = ['سُبْحَانَ اللَّهِ', 'الْحَمْدُ لِلَّهِ', 'اللَّهُ أَكْبَرُ', 'لَا إِلَٰهَ إِلَّا اللَّهُ', 'أَسْتَغْفِرُ اللَّهَ', 'اللَّهُمَّ صَلِّ عَلَىٰ مُحَمَّدٍ']; let TI = 0, TC = 0;
 function drawTas() { $('#tasChips').innerHTML = TOPT.map((x, i) => `<button class="${i === TI ? 'on' : ''}" data-ti="${i}" style="font-family:'Noto Naskh Arabic'">${x}</button>`).join(''); $('#tasB').textContent = num(TC);
@@ -317,7 +340,8 @@ const LIVE = [
   { url: yt('إذاعة القرآن الكريم السعودية بث مباشر'), art: '<rect width="320" height="150" fill="#1a1f3a"/><g fill="none" stroke="#e5c37a" stroke-width="3" opacity=".8"><path d="M140 75a20 20 0 0 1 40 0"/><path d="M125 75a35 35 0 0 1 70 0"/><path d="M110 75a50 50 0 0 1 100 0"/></g><rect x="152" y="75" width="16" height="50" rx="4" fill="#e5c37a"/>' }];
 function renderLive() {
   $('#lvList').innerHTML = LIVE.map((l, i) => `<div class="card"><a class="live" href="${l.url}" target="_blank" rel="noopener"><svg viewBox="0 0 320 150" style="width:100%;border-radius:14px;display:block">${l.art}</svg>
-    <div class="row" style="margin-top:10px"><div class="grow"><b>${esc(t('lv')[i])}</b><div class="mute">${esc(t('lvD')[i])}</div></div><span class="tag">▶ YouTube</span></div></a></div>`).join('');
+    <div class="row" style="margin-top:10px"><div class="grow"><b>${esc(t('lv')[i])}</b><div class="mute">${esc(t('lvD')[i])}</div></div><span class="tag">▶ YouTube</span></div></a></div>`).join('')
+    + `<div class="card"><a class="live" href="https://www.youtube.com/feed/you" target="_blank" rel="noopener"><div class="row"><div class="grow"><b>${esc(t('ytT'))}</b><div class="mute">${esc(t('ytD'))}</div></div><span class="tag">▶ YouTube</span></div></a></div>`;
 }
 /* ---------- Réglages ---------- */
 function openSet() {
@@ -328,15 +352,19 @@ function openSet() {
   $('#sMeth').value = S.meth; $('#cus').hidden = S.meth !== 'CUS'; $('#sCf').value = S.cf || 18; $('#sCi').value = S.ci || 17; $('#sAsr').value = S.asr; $('#sHl').value = S.hl || 'auto'; $('#sTr').value = S.tr;
   $('#sAdj').innerHTML = t('P').map((p, i) => `<div style="width:30%"><label style="margin:2px 0">${esc(p)}</label><input type="number" data-adj="${i}" value="${S.adj[i] || 0}"></div>`).join('');
   $('#sNotif').innerHTML = t('P').map((p, i) => i === 1 ? '' : `<label class="sw"><span>${esc(p)} <span class="ar">${PAR[i]}</span></span><input type="checkbox" data-nt="${i}" ${S.notif[i] ? 'checked' : ''}></label>`).join('');
+  $('#sAlm').innerHTML = PK.map((pi, k) => `<div class="sw"><span>${esc(t('P')[pi])} <span class="ar">${PAR[pi]}</span></span><span class="row" style="gap:6px;flex-wrap:nowrap"><select data-am="${k}" style="width:auto">${t('almModes').map((x, j) => `<option value="${j}" ${+S.alm.mode[k] === j ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select><select data-an="${k}" style="width:auto">${[5, 10, 15, 20, 30, 45, 60].map(x => `<option value="${x}" ${+S.alm.min[k] === x ? 'selected' : ''}>${x} min</option>`).join('')}</select></span></div>`).join('');
+  $('#sAlmSnd').innerHTML = ALSND.map((x, j) => `<option value="${x}">${esc(t('almSnds')[j])}</option>`).join(''); $('#sAlmSnd').value = S.alm.snd; $('#sAlmSnz').value = S.alm.snz;
   $('#sVoice').innerHTML = ADHANS.length ? ADHANS.map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('') : `<option value="">${esc(t('noAdhan'))}</option>`; $('#sVoice').value = S.voice;
-  $('#sRec').innerHTML = RECITERS.filter(r => !OKREC || OKREC.includes(r[0])).map(r => `<option value="${r[0]}">${esc(r[1])}</option>`).join(''); $('#sRec').value = S.rec;
+  $('#sRec').innerHTML = RECITERS.filter(r => (!OKREC || OKREC.includes(r[0])) && (S.riw === 'warsh') === r[0].startsWith('warsh')).map(r => `<option value="${r[0]}">${esc(r[1])}</option>`).join(''); $('#sRec').value = S.rec; $('#sRiw').value = S.riw || 'hafs';
   $('#setD').showModal();
 }
 function closeSet() {
   S.meth = $('#sMeth').value; S.cf = +$('#sCf').value || 18; S.ci = +$('#sCi').value || 17; S.asr = +$('#sAsr').value; S.hl = $('#sHl').value;
   S.adj = [...document.querySelectorAll('[data-adj]')].map(x => +x.value || 0);
   document.querySelectorAll('[data-nt]').forEach(x => S.notif[+x.dataset.nt] = x.checked);
+  S.alm = { mode: PK.map((_, k) => +$(`[data-am="${k}"]`).value), min: PK.map((_, k) => +$(`[data-an="${k}"]`).value), snd: $('#sAlmSnd').value, snz: +$('#sAlmSnz').value };
   S.voice = $('#sVoice').value; S.rec = $('#sRec').value || S.rec;
+  const riw = $('#sRiw').value; if (riw !== (S.riw || 'hafs')) { S.riw = riw; QAR = null; REC.s = 0; const r = RECITERS.find(x => (riw === 'warsh') === x[0].startsWith('warsh') && (!OKREC || OKREC.includes(x[0]))); if (r) S.rec = r[0]; if (!$('#qRead').hidden) setTimeout(() => openSurah(RS), 0); }
   const trc = $('#sTr').value !== S.tr; S.tr = $('#sTr').value;
   save('set', S); $('#adh').pause(); $('#setD').close(); curN = null; applyLang(); scheduleAdhan(); if (trc && !$('#qRead').hidden) openSurah(RS);
 }
@@ -389,13 +417,14 @@ document.addEventListener('click', async e => {
     case 'gps': case 'sGps': if (await useGps()) $('#cityCur').textContent = '📍 ' + S.place; break;
     case 'sTest': { const a = ADHANS.find(x => x.id === $('#sVoice').value); const A = $('#adh'); if (!A.paused) { A.pause(); b.textContent = t('test'); } else if (a) { A.src = './adhan/' + a.file; A.play().catch(() => {}); b.textContent = '⏹'; A.onended = () => b.textContent = t('test'); } break; }
     case 'permGo': askPerm(); break;
+    case 'sAlmTest': { const A = $('#adh'); if (!A.paused) { A.pause(); b.textContent = t('test'); } else { A.src = './alarm/' + $('#sAlmSnd').value + '.ogg'; A.loop = false; A.play().catch(() => {}); b.textContent = '⏹'; A.onended = () => b.textContent = t('test'); } break; }
     case 'back': $('#qRead').hidden = true; $('#qList').hidden = false; renderList(); break;
     case 'fsp': S.fs = Math.min(44, S.fs + 2); save('set', S); document.documentElement.style.setProperty('--qs', S.fs + 'px'); break;
     case 'fsm': S.fs = Math.max(18, S.fs - 2); save('set', S); document.documentElement.style.setProperty('--qs', S.fs + 'px'); break;
-    case 'memAll': { const all = (MEM[RS] || []).length === META[RS - 1][4]; for (let a = 1; a <= META[RS - 1][4]; a++) toggleMem(RS, a, !all); document.querySelectorAll('.ayah').forEach(x => x.classList.toggle('mem', !all)); updMemBtn(); break; }
+    case 'memAll': { const all = (MEM[RS] || []).length === nV(RS); for (let a = 1; a <= nV(RS); a++) toggleMem(RS, a, !all); document.querySelectorAll('.ayah').forEach(x => x.classList.toggle('mem', !all)); updMemBtn(); break; }
     case 'playS': playAyah(RS, LAST && LAST.s === RS ? LAST.a : 1); break;
     case 'plTog': if (AUD.paused) { AUD.play().catch(() => {}); PL.on = true; b.textContent = '⏸'; } else { AUD.pause(); b.textContent = '▶'; } break;
-    case 'plNext': if (PL.a < META[PL.s - 1][4]) playAyah(PL.s, PL.a + 1); break;
+    case 'plNext': if (PL.a < nV(PL.s)) playAyah(PL.s, PL.a + 1); break;
     case 'plPrev': if (PL.a > 1) playAyah(PL.s, PL.a - 1); break;
     case 'plX': AUD.pause(); PL.on = false; $('#player').hidden = true; document.querySelectorAll('.ayah.play').forEach(x => x.classList.remove('play')); KeepAwake.allowSleep().catch(() => {}); break;
     case 'tjB': S.tj = !S.tj; save('set', S); $('#recTj').checked = S.tj; openSurah(RS, LAST && LAST.s === RS ? LAST.a : 1); break;

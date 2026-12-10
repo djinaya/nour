@@ -42,6 +42,10 @@ jobs:
       - name: Vérifier les récitateurs
         run: python scripts/check_reciters.py
 
+      - name: Texte en lecture Warsh
+        continue-on-error: true
+        run: python scripts/fetch_warsh.py
+
       - name: Couleurs du tajwid
         continue-on-error: true
         run: python scripts/fetch_tajweed.py
