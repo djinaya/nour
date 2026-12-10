@@ -55,7 +55,6 @@ export const PAR=['الفجر','الشروق','الظهر','العصر','الم�
 
 // Récitateurs (fichiers verset par verset, everyayah.com)
 export const RECITERS=[
-['Alafasy_128kbps','Mishary Rashid Alafasy — مشاري العفاسي'],
 ['Abdul_Basit_Murattal_192kbps','Abdul Basit (Murattal) — عبد الباسط'],
 ['Abdul_Basit_Mujawwad_128kbps','Abdul Basit (Mujawwad) — عبد الباسط مجود'],
 ['Husary_128kbps','Mahmoud Khalil Al-Husary — الحصري'],

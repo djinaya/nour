@@ -4,7 +4,7 @@ Application Android qui regroupe les fonctions de Muslim Pro et de Tarteel :
 
 - Horaires de prière (GPS, 23 méthodes de calcul dont Maroc/Habous, MWL, UOIF, Umm al-Qura…) et **adhan** à l'heure de chaque prière
 - **Qibla** avec boussole automatique
-- **Coran** complet (texte uthmani, traduction française/anglaise) avec **récitateurs** (Alafasy, Abdul Basit, Husary, Minshawi, Sudais…)
+- **Coran** complet (texte uthmani, traduction française/anglaise) avec **récitateurs** (Al-Husary, Abdul Basit, Al-Minshawi, As-Sudais, Ash-Shuraim…)
 - **Hifz** : récitation de mémoire texte masqué, auto-correction, récap et suivi
 - Adhkar du matin/soir/après la prière, tasbih
 - Compte à rebours avant Ramadan
