@@ -1,8 +1,9 @@
 import * as adhan from 'adhan';
 
-// Paramètres des méthodes (source : AlAdhan / adhan-js). [nom, fajr°, isha° ou 'N' minutes, maghrib (° ou 'N' minutes), base adhan-js]
+// Paramètres des méthodes (source : AlAdhan / adhan-js). [nom, fajr°, isha° ou 'N' minutes, maghrib (° ou 'N' minutes), base adhan-js, minutes ajoutées par prière]
 export const METH = {
-  MA:  ['Maroc — Ministère des Habous', 19, 17],
+  // Le calendrier des Habous ajoute 5 min de précaution au Dhohr et au Maghrib (vérifié sur 7 villes, décembre 2026)
+  MA:  ['Maroc — Ministère des Habous', 19, 17, null, null, { dhuhr: 5, maghrib: 5 }],
   MWL: ['Ligue islamique mondiale (MWL)', 18, 17, null, 'MuslimWorldLeague'],
   UOIF:['France — UOIF', 12, 12],
   UQ:  ['La Mecque — Umm al-Qura', 18.5, '90', null, 'UmmAlQura'],
@@ -39,6 +40,7 @@ export function params(S) {
     if (typeof i === 'string') { p.ishaInterval = +i; p.ishaAngle = 0; } else p.ishaAngle = i;
     if (typeof M[3] === 'number') p.maghribAngle = M[3];
     if (typeof M[3] === 'string') p.methodAdjustments = { ...p.methodAdjustments, maghrib: +M[3] };
+    if (M[5]) p.methodAdjustments = { ...p.methodAdjustments, ...M[5] };
   }
   p.madhab = S.asr === 2 ? adhan.Madhab.Hanafi : adhan.Madhab.Shafi;
   const a = S.adj || [];

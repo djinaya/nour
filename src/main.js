@@ -29,6 +29,8 @@ const vib = async (s = 'light') => { try { await Haptics.impact({ style: s === '
 const S = Object.assign({ lang: 'fr', city: 0, lat: 33.5731, lon: -7.5898, place: 'Casablanca', meth: 'MA', asr: 1, hl: 'auto', adj: [0, 0, 0, 0, 0, 0], tr: 'fr', fs: 26,
   rec: 'Husary_128kbps', wall: 'nuit', riw: 'hafs', alm: { mode: [0, 0, 0, 0, 0], min: [10, 10, 10, 10, 10], snd: 'alarm_bips', snz: 5 }, voice: '', notif: [true, false, true, true, true, true] }, load('set', {}));
 if (S.rec === 'Alafasy_128kbps') S.rec = 'Husary_128kbps';
+// La méthode Maroc inclut maintenant +5 min (Dhohr, Maghrib) : on retire ce qui avait été ajouté à la main, une seule fois
+if (!S.maFix) { if (S.meth === 'MA') S.adj = S.adj.map((v, i) => (i === 2 || i === 4) && v >= 3 ? v - 5 : v); S.maFix = 1; save('set', S); }
 const t = (k, o) => { let s = L[S.lang][k]; if (o) for (const x in o) s = s.replace('{' + x + '}', o[x]); return s; };
 const loc = () => S.lang === 'ar' ? 'ar' : S.lang;
 const num = n => new Intl.NumberFormat(loc()).format(n);
