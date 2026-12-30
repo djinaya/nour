@@ -49,7 +49,7 @@ let MEM = load('mem', {}), REV = load('rev', {}), LAST = load('last', null), TAS
 const memCount = () => Object.values(MEM).reduce((a, v) => a + v.length, 0);
 let QAR = null, QHAFS = null; const QTR = {};
 const getJ = f => fetch(f).then(r => { if (!r.ok) throw 0; return r.json(); });
-const nV = s => (QAR && QAR[s - 1]) ? QAR[s - 1].length : nV(s);
+const nV = s => (QAR && QAR[s - 1]) ? QAR[s - 1].length : META[s - 1][4];
 const WARSH = () => S.riw === 'warsh' && QAR && QAR.warsh;
 async function quran() { if (!QAR) { if (S.riw === 'warsh') { try { QAR = await getJ('./data/warsh.json'); QAR.warsh = true; } catch { QAR = null; } } if (!QAR) QAR = await getJ('./data/ar.json'); } if (S.tr !== 'none' && !QTR[S.tr]) QTR[S.tr] = await getJ('./data/' + S.tr + '.json'); }
 
